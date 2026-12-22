@@ -32,6 +32,7 @@ input,select.f{font:400 20px Barlow,sans-serif;width:100%;padding:13px 12px;bord
 fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;padding:0;margin:16px 0 6px}
 .info{background:#F3ECE0;border-left:5px solid #2F7A4A;padding:12px 14px;margin:18px 0}
 .err{border-left-color:#B84A0A;font-weight:600}
+.klein{font-size:14px;font-style:italic;color:#5F5F5E;margin:6px 0 0}
 .rot{background:#F2DDD6;border:3px solid #96392B;color:#7A2A1E;border-radius:10px;padding:14px;margin:0 0 18px;font-size:1.1em}
 .chk{display:flex;gap:12px;align-items:center;margin:18px 0;font-size:18px;font-weight:400}
 .chk input{width:30px;height:30px;min-height:0;flex:none}
@@ -137,6 +138,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
  <div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>
  <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div></div>
+ <p class="klein">Bitte auf die nächste Viertelstunde runden, auf oder ab.</p>
  <button type="button" class="lnk" id="mehr" style="padding-left:0">${e.b2?'Zweite Arbeitszeit entfernen':'Zweite Arbeitszeit am selben Tag hinzufügen'}</button>
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select>
  <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
