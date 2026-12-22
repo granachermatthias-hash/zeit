@@ -1,6 +1,6 @@
 /** @OnlyCurrentDoc */
 // Verbindungsstueck Online-Tagesnachweis: nimmt Eintraege der Seite an und schreibt sie in diese Tabelle.
-// Blaetter: Personen (Schluessel | Name | Art), Eintraege, Abgesendet. Monat wieder freigeben = Zeile in "Abgesendet" loeschen.
+// Blaetter: Personen (Schluessel | Name | Art | Zeitkonto Std. | Stand nach Monat), Eintraege, Abgesendet. Monat wieder freigeben = Zeile in "Abgesendet" loeschen.
 // Einmalig im Editor ausfuehren nach Aenderungen an den Spalten ist NICHT noetig: blatt() traegt neue Spalten selbst nach.
 // abkuerzung: kein Schutz gegen massenhaftes Ausprobieren von Schluesseln; nachruesten, falls die Adresse missbraucht wird.
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
@@ -37,7 +37,7 @@ function doPost(e) {
     lock.waitLock(20000);
     var d = JSON.parse(e.postData.contents), k = String(d.k || ''), ym = String(d.ym || '');
     if (!/^[a-z0-9]{4,12}$/.test(k)) throw new Error('link');
-    var P = blatt('Personen', ['Schlüssel', 'Name', 'Art']);
+    var P = blatt('Personen', ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat']);
     var p = zeilen(P).filter(function (r) { return r[0] === k; })[0];
     if (!p) throw new Error('link');
     if (!monatOk(ym)) throw new Error('monat');
@@ -68,6 +68,8 @@ function doPost(e) {
     var ein = {};
     zeilen(E).forEach(function (r) { if (r[0] === k && r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5]}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
     out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null};
+    // Zeitkonto-Stand nur fuer Minijob: wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
+    if (p[2] === 'Minijob' && p[3] && /^\d{4}-\d{2}$/.test(p[4] || '')) out.konto = {std: p[3], bis: p[4]};
   } catch (err) { out.fehler = String(err.message); }
   finally { try { lock.releaseLock(); } catch (x) {} }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);

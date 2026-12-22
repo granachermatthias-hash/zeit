@@ -74,7 +74,7 @@ let S={people:[{id:'ich',name:'',gruppe:''}],entries:{ich:{}},sent:{ich:{}}}, bu
 async function api(a,mehr){ if(busy)return false; busy=true;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({a,k:K,ym:YM},mehr))}), d=await r.json();
   if(!d.ok)return d.fehler||'fehler';
-  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};return true}
+  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;return true}
  catch(e){return 'netz'} finally{busy=false}}
 async function vorStand(){ if(!HATVOR)return;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'laden',k:K,ym:VYM})}), d=await r.json();
@@ -115,15 +115,19 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  +(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat ist gesperrt.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Grüne Tage sind schon eingetragen, antippen zum Ändern.</p>')
  +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
  +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Erst Tage antippen'}</button>`)
- +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`
+ +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`+konto(p)
  +(zu?'':'<button class="sec" id="ab">Monat abschicken</button>')
  +(!vor&&HATVOR&&!offen?`<button class="lnk" id="mw">Vormonat ${MON[VD.getMonth()]} ansehen oder ändern</button>`:'');
  if($('mw'))$('mw').onclick=()=>wechsel(vor?0:1);
  if(zu)return;
  M.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(E[d])return go('tag',d);view.tage=sel.includes(d)?sel.filter(x=>x!==d):sel.concat(d).sort();render()});
  $('neu').onclick=()=>go('tag');$('ab').onclick=()=>go('senden')}
-// Uhrzeit als zwei Auswahllisten (Stunde, Minute in 5er-Schritten) statt des Uhrzeitrads vom Handy
-const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set(['00','05','10','15','20','25','30','35','40','45','50','55'].concat(m||[]))].sort();
+// Zeitkonto-Stand (nur Minijob): Zahl aus der letzten Lohnabrechnung, von Hand aus dem Zeitkonto übertragen. Nichts wird dazugerechnet,
+// weil erst die Lohnabrechnung festlegt, wie viele Stunden ausbezahlt werden.
+function konto(p){const k=S.konto;if(!k||vor)return'';const x=parseFloat(String(k.std).replace(',','.'));if(isNaN(x))return'';
+ const b=new Date(k.bis+'-01T12:00');return `<div class="row" style="margin-top:8px"><span>Dein Zeitkonto<br><small>Stand nach Abrechnung ${MON[b.getMonth()]} ${b.getFullYear()}</small></span><b>${(x<0?'−':x>0?'+':'')+fmt(Math.abs(x))}</b></div>`}
+// Uhrzeit als zwei Auswahllisten (Stunde, nur Viertelstunden; alte krumme Minuten bleiben beim Ändern sichtbar) statt des Uhrzeitrads vom Handy
+const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set(['00','15','30','45'].concat(m||[]))].sort();
  return `<fieldset><legend>${name}</legend><div class="zeit"><select class="f" id="${id}h" aria-label="${name} Stunde"><option value="">–</option>${[...Array(24)].map((_,i)=>`<option${pad(i)===h?' selected':''}>${pad(i)}</option>`).join('')}</select><span>:</span><select class="f" id="${id}m" aria-label="${name} Minute">${ms.map(x=>`<option${x===(m||'00')?' selected':''}>${x}</option>`).join('')}</select><span>Uhr</span></div></fieldset>`};
 const zeit=id=>$(id+'h').value?$(id+'h').value+':'+$(id+'m').value:'';
 function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]);
