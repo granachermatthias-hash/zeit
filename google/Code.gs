@@ -1,6 +1,7 @@
 /** @OnlyCurrentDoc */
 // Verbindungsstueck Online-Tagesnachweis: nimmt Eintraege der Seite an und schreibt sie in diese Tabelle.
 // Blaetter: Personen (Schluessel | Name | Art), Eintraege, Abgesendet. Monat wieder freigeben = Zeile in "Abgesendet" loeschen.
+// Einmalig im Editor ausfuehren nach Aenderungen an den Spalten ist NICHT noetig: blatt() traegt neue Spalten selbst nach.
 // abkuerzung: kein Schutz gegen massenhaftes Ausprobieren von Schluesseln; nachruesten, falls die Adresse missbraucht wird.
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
 var TZ = 'Europe/Berlin';
@@ -12,6 +13,9 @@ function blatt(name, kopf) {
     s.getRange(1, 1, s.getMaxRows(), kopf.length).setNumberFormat('@'); // alles als Text, sonst macht Google aus "09:00" eine Zahl
     s.getRange(1, 1, 1, kopf.length).setValues([kopf]).setFontWeight('bold');
     s.setFrozenRows(1);
+  } else if (s.getRange(1, kopf.length).getDisplayValue() !== kopf[kopf.length - 1]) { // neue Spalten nachtragen
+    s.getRange(1, 1, s.getMaxRows(), kopf.length).setNumberFormat('@');
+    s.getRange(1, 1, 1, kopf.length).setValues([kopf]).setFontWeight('bold');
   }
   return s;
 }
@@ -37,7 +41,7 @@ function doPost(e) {
     var p = zeilen(P).filter(function (r) { return r[0] === k; })[0];
     if (!p) throw new Error('link');
     if (!monatOk(ym)) throw new Error('monat');
-    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert']);
+    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2']);
     var A = blatt('Abgesendet', ['Schlüssel', 'Name', 'Monat', 'Abgesendet am']);
     var zu = zeilen(A).filter(function (r) { return r[0] === k && r[2] === ym; })[0];
     var jetzt = Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm');
@@ -47,10 +51,12 @@ function doPost(e) {
     if (d.a === 'speichern') {
       if (!Array.isArray(d.tage) || !d.tage.length || d.tage.length > 31) throw new Error('eingabe');
       if (!zeitOk(d.b) || !zeitOk(d.e) || min(d.e) <= min(d.b) || TAET.indexOf(d.t) < 0) throw new Error('eingabe');
+      var b2 = String(d.b2 || ''), e2 = String(d.e2 || ''); // zweite Arbeitszeit am selben Tag, freiwillig
+      if ((b2 || e2) && (!zeitOk(b2) || !zeitOk(e2) || min(b2) < min(d.e) || min(e2) <= min(b2))) throw new Error('eingabe');
       d.tage.forEach(function (dat) { if (!datumOk(dat, ym)) throw new Error('eingabe'); });
       d.tage.forEach(function (dat) {
-        var z = zeileVon(dat), w = [k, p[1], dat, d.b, d.e, d.t, jetzt];
-        if (z) E.getRange(z, 1, 1, 7).setValues([w]); else { E.appendRow(w); alle.push(w); }
+        var z = zeileVon(dat), w = [k, p[1], dat, d.b, d.e, d.t, jetzt, b2, e2];
+        if (z) E.getRange(z, 1, 1, 9).setValues([w]); else { E.appendRow(w); alle.push(w); }
       });
     } else if (d.a === 'loeschen') {
       if (!datumOk(String(d.datum), ym)) throw new Error('eingabe');
@@ -60,7 +66,7 @@ function doPost(e) {
     } else if (d.a !== 'laden') throw new Error('eingabe');
 
     var ein = {};
-    zeilen(E).forEach(function (r) { if (r[0] === k && r[2].slice(0, 7) === ym) ein[r[2]] = {b: r[3], e: r[4], t: r[5]}; });
+    zeilen(E).forEach(function (r) { if (r[0] === k && r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5]}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
     out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null};
   } catch (err) { out.fehler = String(err.message); }
   finally { try { lock.releaseLock(); } catch (x) {} }

@@ -25,6 +25,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 label{display:block;font-weight:600;margin:16px 0 6px}
 input,select.f{font:400 20px Barlow,sans-serif;width:100%;padding:13px 12px;border:2px solid #9D9D9C;border-radius:10px;background:#fff;color:#2B2D2F;min-height:54px}
 .two{display:flex;gap:12px}.two>div{flex:1;min-width:0}
+.zeit{display:flex;gap:6px;align-items:center}.zeit select{flex:1;min-width:0;padding:13px 6px;text-align:center}.zeit span{font-weight:600}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;padding:0;margin:16px 0 6px}
 .info{background:#F3ECE0;border-left:5px solid #2F7A4A;padding:12px 14px;margin:18px 0}
 .err{border-left-color:#B84A0A;font-weight:600}
 .chk{display:flex;gap:12px;align-items:center;margin:18px 0;font-size:18px;font-weight:400}
@@ -72,10 +74,10 @@ const melde=(m,f)=>{m.textContent=FEHLER[f]||'Das hat nicht geklappt. Bitte noch
 let view={wer:'ich',seite:'monat',tag:null};
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const min=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const std=(b,e)=>(min(e)-min(b))/60, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
+const std=(b,e)=>(min(e)-min(b))/60, dauer=e=>std(e.b,e.e)+(e.b2?std(e.b2,e.e2):0), fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
 const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
 const tage=p=>Object.keys(S.entries[p]||{}).filter(d=>d.startsWith(YM)).sort();
-const summe=p=>tage(p).reduce((s,d)=>s+std(S.entries[p][d].b,S.entries[p][d].e),0);
+const summe=p=>tage(p).reduce((s,d)=>s+dauer(S.entries[p][d]),0);
 const gesendet=p=>S.sent[p]&&S.sent[p][YM];
 function go(seite,tag){view.seite=seite;view.tag=tag||null;render();scrollTo(0,0)}
 function render(){
@@ -93,7 +95,7 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  const n=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), leer=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7;
  let k='<div class="kal" role="group" aria-label="Kalender '+MONAT+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<div class="wt">'+w+'</div>').join('')+'<div></div>'.repeat(leer);
  for(let t=1;t<=n;t++){const d=YM+'-'+pad(t), e=E[d], s=sel.includes(d), w=(leer+t-1)%7;
-  k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?' voll':''}${s?' sel':''}" data-d="${d}" ${zu?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+fmt(std(e.b,e.e)):''}"><span>${t}</span><small>${e?fmt(std(e.b,e.e)).replace(' Std.',' h'):(FT[d]?'Feiertag':'')}</small></button>`}
+  k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?' voll':''}${s?' sel':''}" data-d="${d}" ${zu?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+fmt(dauer(e)):''}"><span>${t}</span><small>${e?fmt(dauer(e)).replace(' Std.',' h'):(FT[d]?'Feiertag':'')}</small></button>`}
  const ftl=Object.keys(FT).filter(d=>d.startsWith(YM)).sort().map(d=>dat(d)+' '+FT[d]).join(' · ');
  M.innerHTML=(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat ist gesperrt.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Grüne Tage sind schon eingetragen, antippen zum Ändern.</p>')
  +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
@@ -103,23 +105,34 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  if(zu)return;
  M.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(E[d])return go('tag',d);view.tage=sel.includes(d)?sel.filter(x=>x!==d):sel.concat(d).sort();render()});
  $('neu').onclick=()=>go('tag');$('ab').onclick=()=>go('senden')}
+// Uhrzeit als zwei Auswahllisten (Stunde, Minute in 5er-Schritten) statt des Uhrzeitrads vom Handy
+const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set(['00','05','10','15','20','25','30','35','40','45','50','55'].concat(m||[]))].sort();
+ return `<fieldset><legend>${name}</legend><div class="zeit"><select class="f" id="${id}h" aria-label="${name} Stunde"><option value="">–</option>${[...Array(24)].map((_,i)=>`<option${pad(i)===h?' selected':''}>${pad(i)}</option>`).join('')}</select><span>:</span><select class="f" id="${id}m" aria-label="${name} Minute">${ms.map(x=>`<option${x===(m||'00')?' selected':''}>${x}</option>`).join('')}</select><span>Uhr</span></div></fieldset>`};
+const zeit=id=>$(id+'h').value?$(id+'h').value+':'+$(id+'m').value:'';
 function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]);
  if(!ziel.length)return go('monat');
  M.innerHTML=`<form id="fm" novalidate><h2 style="margin-top:0">${ziel.length>1?ziel.length+' Tage':dat(ziel[0])+(FT[ziel[0]]?' · '+FT[ziel[0]]:'')}</h2>
  ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
- <div class="two"><div><label for="fb">Beginn</label><input id="fb" type="time" value="${e.b}" required></div><div><label for="fe">Ende</label><input id="fe" type="time" value="${e.e}" required></div></div>
+ <div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>
+ <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div></div>
+ <button type="button" class="lnk" id="mehr" style="padding-left:0">${e.b2?'Zweite Arbeitszeit entfernen':'Zweite Arbeitszeit am selben Tag hinzufügen'}</button>
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select>
  <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
- <button class="pri">${ziel.length>1?'Für alle '+ziel.length+' Tage speichern':'Speichern'}</button></form>
+ <button class="pri" id="sp">${ziel.length>1?'Für alle '+ziel.length+' Tage speichern':'Speichern'}</button></form>
  ${alt?'<button class="sec gap" id="weg">Diesen Tag löschen</button>':''}<button class="lnk" id="zur">Abbrechen</button>`;
- const pruef=()=>{const b=$('fb').value,en=$('fe').value,m=$('msg');m.className='info';
+ const pruef=()=>{const b=zeit('fb'),en=zeit('fe'),zwei=!$('zw').hidden,b2=zwei?zeit('gb'):'',e2=zwei?zeit('ge'):'',m=$('msg'),f=t=>{m.textContent=t;m.className='info err';return null};m.className='info';
   if(!b||!en){m.textContent='Bitte Beginn und Ende wählen.';return null}
-  if(min(en)<=min(b)){m.textContent='Das Ende muss nach dem Beginn liegen.';m.className='info err';return null}
-  m.innerHTML='Das sind <b>'+fmt(std(b,en))+'</b>'+(ziel.length>1?' je Tag, zusammen <b>'+fmt(std(b,en)*ziel.length)+'</b>':'');
-  return {b,e:en,t:$('ft').value}};
- ['fb','fe'].forEach(i=>$(i).oninput=pruef); if(alt)pruef();
- $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('fm').querySelector('button');kn.disabled=true;kn.textContent='Speichert …';
-  const r=await api('speichern',{tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b:x.b,e:x.e,t:x.t});if(r===true){view.tage=[];return go('monat')}
+  if(min(en)<=min(b))return f('Das Ende muss nach dem Beginn liegen.');
+  if(zwei){if(!b2||!e2){m.textContent='Bitte auch die zweite Arbeitszeit wählen oder sie entfernen.';return null}
+   if(min(b2)<min(en))return f('Die zweite Arbeitszeit muss nach der ersten beginnen.');
+   if(min(e2)<=min(b2))return f('Das zweite Ende muss nach dem zweiten Beginn liegen.')}
+  const x={b,e:en,t:$('ft').value}; if(zwei){x.b2=b2;x.e2=e2}
+  m.innerHTML='Das sind <b>'+fmt(dauer(x))+'</b>'+(ziel.length>1?' je Tag, zusammen <b>'+fmt(dauer(x)*ziel.length)+'</b>':'');
+  return x};
+ M.querySelectorAll('.zeit select').forEach(el=>el.onchange=pruef); if(alt)pruef();
+ $('mehr').onclick=()=>{const z=$('zw');z.hidden=!z.hidden;$('mehr').textContent=z.hidden?'Zweite Arbeitszeit am selben Tag hinzufügen':'Zweite Arbeitszeit entfernen';pruef()};
+ $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('sp');kn.disabled=true;kn.textContent='Speichert …';
+  const r=await api('speichern',Object.assign({tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b2:'',e2:''},x));if(r===true){view.tage=[];return go('monat')}
   kn.disabled=false;kn.textContent='Noch einmal speichern';melde($('msg'),r)};
  $('zur').onclick=()=>go('monat'); if(alt)$('weg').onclick=async()=>{$('weg').disabled=true;const r=await api('loeschen',{datum:view.tag});if(r===true)return go('monat');$('weg').disabled=false;melde($('msg'),r)}}
 function senden(M,p){const n=tage(p.id).length;
