@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Tagesnachweis</title>
+<meta name="claude:search" content="Muster eines Online-Tagesnachweises für ein Museum. Mitarbeiter tragen am Handy je Arbeitstag Datum, Beginn, Ende und Tätigkeit ein und schicken den Monat ab; eine Übersicht zeigt, wer abgegeben hat. Helle, ruhige Seite mit großen Knöpfen, ähnlich einem digitalen Stundenzettel. Enthält nur erfundene Beispielnamen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F5F3EE;color:#2B2D2F;font:400 18px/1.4 Barlow,system-ui,sans-serif}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:16px;background:#F3ECE0;border-bottom:1px solid #D8C3A0}
+.top img{width:48px;height:48px}
+h1{font:600 26px/1.05 "Barlow Condensed",Barlow,sans-serif}
+.sub{color:#2F7A4A;font-weight:600;font-size:16px}
+main{padding:16px;flex:1}
+h2{font:600 22px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:22px 0 8px}
+button{font:600 20px Barlow,sans-serif;border-radius:12px;padding:16px;width:100%;cursor:pointer;color:#2B2D2F}
+.pri{background:#F26B1D;border:0}
+.sec{background:#fff;border:2px solid #2B2D2F}
+.lnk{background:none;border:0;font-weight:400;font-size:17px;text-decoration:underline;padding:12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F7A4A;outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:8px;width:100%;border:0;text-align:left;font:400 18px Barlow,sans-serif}
+.row b{font-weight:600;white-space:nowrap}.row small{color:#6B6F73;font-size:16px;display:block}
+.sum{display:flex;justify-content:space-between;font-weight:600;font-size:20px;padding:12px 14px;border-top:2px solid #2B2D2F;margin:6px 0 20px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input,select.f{font:400 20px Barlow,sans-serif;width:100%;padding:13px 12px;border:2px solid #9D9D9C;border-radius:10px;background:#fff;color:#2B2D2F;min-height:54px}
+.two{display:flex;gap:12px}.two>div{flex:1;min-width:0}
+.info{background:#F3ECE0;border-left:5px solid #2F7A4A;padding:12px 14px;margin:18px 0}
+.err{border-left-color:#B84A0A;font-weight:600}
+.chk{display:flex;gap:12px;align-items:center;margin:18px 0;font-size:18px;font-weight:400}
+.chk input{width:30px;height:30px;min-height:0;flex:none}
+.gap{margin-top:12px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
+th,td{padding:7px 8px;border-bottom:1px solid #D8C3A0;border-right:1px solid #D8C3A0;text-align:left}
+th:last-child,td:last-child{border-right:0;text-align:right}
+.ok{color:#2F7A4A;font-weight:600}.no{color:#B84A0A;font-weight:600}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0 12px}
+.wt{text-align:center;font-weight:600;font-size:15px;color:#6B6F73}
+.wt:nth-child(7){color:#96392B}
+.tg{padding:4px 0;min-height:54px;border-radius:9px;border:2px solid transparent;background:#fff;font:600 18px Barlow,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;width:auto}
+.tg small{font:400 11px Barlow,sans-serif;min-height:13px;color:#6B6F73}
+.tg.sa{background:#E3E4E4;color:#55595C}
+.tg.ft{background:#F2DDD6;color:#96392B}.tg.ft small{color:#96392B}
+.tg.voll{background:#6EBC80;border-color:#2F7A4A;color:#2B2D2F}.tg.voll small{color:#2B2D2F;font-weight:600}
+.tg.sel{border-color:#2B2D2F;border-width:3px;background:#F26B1D;color:#2B2D2F}
+.tg:disabled{opacity:.75}
+.hilfe{font-size:16px;margin:4px 0 10px}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<div class="top"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAYAAAA5ZDbSAAAKMWlDQ1BJQ0MgUHJvZmlsZQAAeJydlndUU9kWh8+9N71QkhCKlNBraFICSA29SJEuKjEJEErAkAAiNkRUcERRkaYIMijggKNDkbEiioUBUbHrBBlE1HFwFBuWSWStGd+8ee/Nm98f935rn73P3Wfvfda6AJD8gwXCTFgJgAyhWBTh58WIjYtnYAcBDPAAA2wA4HCzs0IW+EYCmQJ82IxsmRP4F726DiD5+yrTP4zBAP+flLlZIjEAUJiM5/L42VwZF8k4PVecJbdPyZi2NE3OMErOIlmCMlaTc/IsW3z2mWUPOfMyhDwZy3PO4mXw5Nwn4405Er6MkWAZF+cI+LkyviZjg3RJhkDGb+SxGXxONgAoktwu5nNTZGwtY5IoMoIt43kA4EjJX/DSL1jMzxPLD8XOzFouEiSniBkmXFOGjZMTi+HPz03ni8XMMA43jSPiMdiZGVkc4XIAZs/8WRR5bRmyIjvYODk4MG0tbb4o1H9d/JuS93aWXoR/7hlEH/jD9ld+mQ0AsKZltdn6h21pFQBd6wFQu/2HzWAvAIqyvnUOfXEeunxeUsTiLGcrq9zcXEsBn2spL+jv+p8Of0NffM9Svt3v5WF485M4knQxQ143bmZ6pkTEyM7icPkM5p+H+B8H/nUeFhH8JL6IL5RFRMumTCBMlrVbyBOIBZlChkD4n5r4D8P+pNm5lona+BHQllgCpSEaQH4eACgqESAJe2Qr0O99C8ZHA/nNi9GZmJ37z4L+fVe4TP7IFiR/jmNHRDK4ElHO7Jr8WgI0IABFQAPqQBvoAxPABLbAEbgAD+ADAkEoiARxYDHgghSQAUQgFxSAtaAYlIKtYCeoBnWgETSDNnAYdIFj4DQ4By6By2AE3AFSMA6egCnwCsxAEISFyBAVUod0IEPIHLKFWJAb5AMFQxFQHJQIJUNCSAIVQOugUqgcqobqoWboW+godBq6AA1Dt6BRaBL6FXoHIzAJpsFasBFsBbNgTzgIjoQXwcnwMjgfLoK3wJVwA3wQ7oRPw5fgEVgKP4GnEYAQETqiizARFsJGQpF4JAkRIauQEqQCaUDakB6kH7mKSJGnyFsUBkVFMVBMlAvKHxWF4qKWoVahNqOqUQdQnag+1FXUKGoK9RFNRmuizdHO6AB0LDoZnYsuRlegm9Ad6LPoEfQ4+hUGg6FjjDGOGH9MHCYVswKzGbMb0445hRnGjGGmsVisOtYc64oNxXKwYmwxtgp7EHsSewU7jn2DI+J0cLY4X1w8TogrxFXgWnAncFdwE7gZvBLeEO+MD8Xz8MvxZfhGfA9+CD+OnyEoE4wJroRIQiphLaGS0EY4S7hLeEEkEvWITsRwooC4hlhJPEQ8TxwlviVRSGYkNimBJCFtIe0nnSLdIr0gk8lGZA9yPFlM3kJuJp8h3ye/UaAqWCoEKPAUVivUKHQqXFF4pohXNFT0VFysmK9YoXhEcUjxqRJeyUiJrcRRWqVUo3RU6YbStDJV2UY5VDlDebNyi/IF5UcULMWI4kPhUYoo+yhnKGNUhKpPZVO51HXURupZ6jgNQzOmBdBSaaW0b2iDtCkVioqdSrRKnkqNynEVKR2hG9ED6On0Mvph+nX6O1UtVU9Vvuom1TbVK6qv1eaoeajx1UrU2tVG1N6pM9R91NPUt6l3qd/TQGmYaYRr5Grs0Tir8XQObY7LHO6ckjmH59zWhDXNNCM0V2ju0xzQnNbS1vLTytKq0jqj9VSbru2hnaq9Q/uE9qQOVcdNR6CzQ+ekzmOGCsOTkc6oZPQxpnQ1df11Jbr1uoO6M3rGelF6hXrtevf0Cfos/ST9Hfq9+lMGOgYhBgUGrQa3DfGGLMMUw12G/YavjYyNYow2GHUZPTJWMw4wzjduNb5rQjZxN1lm0mByzRRjyjJNM91tetkMNrM3SzGrMRsyh80dzAXmu82HLdAWThZCiwaLG0wS05OZw2xljlrSLYMtCy27LJ9ZGVjFW22z6rf6aG1vnW7daH3HhmITaFNo02Pzq62ZLde2xvbaXPJc37mr53bPfW5nbse322N3055qH2K/wb7X/oODo4PIoc1h0tHAMdGx1vEGi8YKY21mnXdCO3k5rXY65vTW2cFZ7HzY+RcXpkuaS4vLo3nG8/jzGueNueq5clzrXaVuDLdEt71uUnddd457g/sDD30PnkeTx4SnqWeq50HPZ17WXiKvDq/XbGf2SvYpb8Tbz7vEe9CH4hPlU+1z31fPN9m31XfKz95vhd8pf7R/kP82/xsBWgHcgOaAqUDHwJWBfUGkoAVB1UEPgs2CRcE9IXBIYMj2kLvzDecL53eFgtCA0O2h98KMw5aFfR+OCQ8Lrwl/GGETURDRv4C6YMmClgWvIr0iyyLvRJlESaJ6oxWjE6Kbo1/HeMeUx0hjrWJXxl6K04gTxHXHY+Oj45vipxf6LNy5cDzBPqE44foi40V5iy4s1licvvj4EsUlnCVHEtGJMYktie85oZwGzvTSgKW1S6e4bO4u7hOeB28Hb5Lvyi/nTyS5JpUnPUp2Td6ePJninlKR8lTAFlQLnqf6p9alvk4LTduf9ik9Jr09A5eRmHFUSBGmCfsytTPzMoezzLOKs6TLnJftXDYlChI1ZUPZi7K7xTTZz9SAxESyXjKa45ZTk/MmNzr3SJ5ynjBvYLnZ8k3LJ/J9879egVrBXdFboFuwtmB0pefK+lXQqqWrelfrry5aPb7Gb82BtYS1aWt/KLQuLC98uS5mXU+RVtGaorH1futbixWKRcU3NrhsqNuI2ijYOLhp7qaqTR9LeCUXS61LK0rfb+ZuvviVzVeVX33akrRlsMyhbM9WzFbh1uvb3LcdKFcuzy8f2x6yvXMHY0fJjpc7l+y8UGFXUbeLsEuyS1oZXNldZVC1tep9dUr1SI1XTXutZu2m2te7ebuv7PHY01anVVda926vYO/Ner/6zgajhop9mH05+x42Rjf2f836urlJo6m06cN+4X7pgYgDfc2Ozc0tmi1lrXCrpHXyYMLBy994f9Pdxmyrb6e3lx4ChySHHn+b+O31w0GHe4+wjrR9Z/hdbQe1o6QT6lzeOdWV0iXtjusePhp4tLfHpafje8vv9x/TPVZzXOV42QnCiaITn07mn5w+lXXq6enk02O9S3rvnIk9c60vvG/wbNDZ8+d8z53p9+w/ed71/LELzheOXmRd7LrkcKlzwH6g4wf7HzoGHQY7hxyHui87Xe4Znjd84or7ldNXva+euxZw7dLI/JHh61HXb95IuCG9ybv56Fb6ree3c27P3FlzF3235J7SvYr7mvcbfjT9sV3qID0+6j068GDBgztj3LEnP2X/9H686CH5YcWEzkTzI9tHxyZ9Jy8/Xvh4/EnWk5mnxT8r/1z7zOTZd794/DIwFTs1/lz0/NOvm1+ov9j/0u5l73TY9P1XGa9mXpe8UX9z4C3rbf+7mHcTM7nvse8rP5h+6PkY9PHup4xPn34D94Tz+6TMXDkAAAq7SURBVHic7Z3rVtraGoYf8Ign1Aoui9al4llB14Xta9gXtu+igqDVIlpPxeW51eJM9o+YQDAKQjKTYJ4x/DOxJY5nfJmT+ZL5hf7zv/+qBLQVSkhl7HaIzfA8nW5fTIC9KCGVoesIq+o0j48PhN2+oAD7UEIqwzd9zF6OMTwY5er6KhDcLighleHbfiZOB/k8PsHt3S1PT0+B4HZAq9x+EmdD9HVHiI6OUCqVCIfDgWC/o8ud/BlFfVKYmp7i6vKSp6cnQqFQINjPVMtFqPQN9DE2Nsbx8THhsKY2EOxT9Dl38meUsApCESTnkpyfn1MulwmFQkAg2JcYlXseJayAUBSGhoaIxWIUi0WjeiEQ7DtMlauAGgJFUVhaWubk5ITHx0ejeiEQ7CtqK1eXOzo6SjweY39/n46ODtO/CQT7hOoFlS4XNMFrq6scHR3x+/dvU/VCINgXvCU3Ho8Ri8fZ3d2lo+OlzkCwx3lNLoCqqqRSKYrFIvf394RCgWBf8ZZcIQQTExPEYnHy+bxp5VxNINijWK2WqwmFQmxsbHBwcMDNzU0g2E9YrZarEUIwNTVFLBYjm82+KhcCwSZUVftxk7duy6DNux0dHWxublIoFLi6ugoE+4V6ckGr3r///ptPnz6RyWTelAuBYBOhkPbjBvXmXNCqt7u7m3/++YeDgwMuLi4CwX6g3pyrI4QgmUwyMjLC1tZWQ/93INhlGqlc0Ko3EomwublJsVjk/Py8bvVCINhVGq1c0Kp3cXGRaDTK169fUVX1xbakFYFgl2hkQWX8rqIwMDBAOp3m8PCQk5OTF6HCawSCXeA9ckETvLKyQn9/P1+/biGEaPi9AsGSaUbu8PAwa2trnJ6ecnR01HD1QiBYKu+VC5rg9fV1ent72dra4ump3NDcqxMIlkSzcsfGxlhaWqJUKnFwcPCu6oVAsBSakQuVOLCrq4tMJvPi6ziNEAh2mGblCiH466+/mJ+f5/Ly0vLrOI0QCHaQZuUChEJhNjY26OjoIJvNWn4dpxECwQ7R6A6VFUIIpiYTTE9Pc3t7y97eXkO7VlYEgh3gPTtUtehxYHpjg3A4TC6X4+7uLhDsFVq5LUMlDkwkEvz69YudnZ2m5UIg2FZalavFgT1spDcIhULs7OxwfX0dCHb7WxjQulzQ48A54uNxHh8fyeVyLcmFNhHsNnbIVRSFvr4+UqkUAHt7e1xeXgaCwb1vYUBrq2XT/6MoLC4uMjo6SrlcJpvN2nJ9wSEsLWBH5YImd3BwkLW1NQAKhYLxhH6rtEUFu4FdlQuVOHBwcBAhBNlstuFAvx5BBTeBXZULmtyRkRFWVlYAOCwecnp62tS2pBVBBb8TO+XC89OBa2tEIhEURSGTzbwr0K9HIPgd2C1XCEEsFmNxcRGAk5MTfvz4YVv1QiC4YeyWC9rzRel0mu7ublRVJZPJGKfj2IXjgr2wCdEqTsjV48DZ2VkAzs/PKRaLtlYvSBDs5mdUO7BztVyNXr2dndo6N5vN8ufPH1urF4Jb9Ju0kgq9hf504PT0NAAXFxd8//7d9uqFQPCrOHFbBi1Q6OzsZOM5DgTY3t7m4eHB9uqFQLAlTskFrXpnZmb4/PkzANfX1y0F+vUIBNfg1JwLWvX29PSQTqeNas3lctzf3weCZeDUnKsjhGA+mSQWiwFwd3fH7u6uY3IhEGzgZOVCJQ5cf44DAXZ3d988X8MOgr1onJ1zjfdQFJaWlhgZGQHg9+/ftgT69fjwFSxL7tDQkBEHghbo1ztfww4+tGAZcqESBw4MDABQLpfZ3t525GNRLR9WsNNzrvE+z3Hg8vKyMba/v29boF+PDzkHy6pc0D4ara+vE4lEAIxAXxYfroJlVS5o1RuLxVhYWDDGDg4OODs7c2Rb0ooPVcEyK1dHjwNBE57JZFAlRmwfpoJly9UPC9XjQIAfP36863wNO/gQgmXelkGbd8PhytOB+lj2OdCXSdsLdnr70QohBF++fGFqasoYOzs74/DwUGr1QpsLdmPOVVWV7q5u0um06WNQNpvlT/l952vYQdsKdkMuPMeBszNMTEwYY6VSiUKhIL16oU0FuyVXVVV6e3tNcSA4G+jXo+0EuyUXnuPA+XnGxsaMsaurK0cD/Xq0lWA35SqKQn9/P+vr66bxXC7Hr1+/AsGtIvuj0Iv3f44Dh4eHjTEZgX49XBVs14aOGx+FTO//HAeurq6axvP5PLe3tx9XsB1rDrcrFyrPF+lxIGiB/lvtbmTh61u025ULld6BS0tLpvFv3761fL6GHfhWsJsLqmr0OLC3t9cYe3x8lBbo18OXgr0iVwhBPB43xYEA3/f3G2qYIQP3r+CdeEUuVJ4v6urqMsaenp7Ibm+7d1E1+Eqwl+QKIUgkEszMzJjGC4XCc8MM+duSVvhGsBdWyzrGcYPptGl/WVGUqvM13Lu+anwh2Aur5Wr0OHByctI0fnR0JD3Qr4fnBXvptgyV7mPVTwfq45mMvedr2IGnBXtNLmjVOzs7y/j4uGm8mYYZMvCsYC/NuTp6HJhKpUyfcfXqLbsQ6NfDk4K9NufqCCFYWFgwxYFA0w0zZOA5wV6sXHg9DgTt6zjNNMyQgae+F+3FOVdHURSWl5eJRqOm8VYaZsjAMxXsdbnRaNT0dKDO9vZ20w0zZOAJwV6WC5U4sK+vzzR+c3PDt2/fPLHn/BquX5lX51yd6u5jteTz+ZYaZsjA1TnY65ULlTiwp6fHNG5HwwwZuHZ1fpBb3X2slt3dXU8E+vVw5er8IBe0ODCVShnHDerogb7X5YILgv0iVwjB5OTkizgQ7GuYIQOpV+j1BZVOdRxYK1FrmOGdQL8e0gQbcj22/WiFEILp6ekXcSDoDTPOfVG9IEmwV/eWraiOA2s3LyoNM/DsxkYtjgv2y21ZRwjB3NzcizgQ4PDQ3oYZMnBUsJ8qF7RNjUgkYnQfq30tk8mgKIoLV9Y8jgn2y2q5GqEoLCws8OnTpxevOdEwQwaOCPajXL37mFUcWN0ww2/YLthvc66OoiisrqwwNDT04rWfP3860jBDBrYK9tucq6MoCsPDw6bjBqtxqmGGDGwT7NfKBe0WbBUHAvz777+ONcyQgS2C/Vq58HYcCFr1ejnQr0fLgv24oKplfX3dOG6wGqcbZsigpSv3u1whBOPj4ySTScvX8/m8ow0zZND0lftdLmAcN1gbBwLc39/7ItCvR1NX3w5y9ThQ7z5Wy87OjuMNM2Tw7qv382pZ5604EODh4YFc3vmGGTJ411/g59VyNXr3sUQiYfn63t4eV5fON8yQQcN/QTvclsG6+1g15fIfqUfuO01DgttFLmjVm0wmicfjlq9//16gVCr5dmOjlrqC22HO1dG7j1nFgSC/YYYM3vxedDtVLmiCFxcXje5jtRSLRakNM2TwagW3U+VCJQ60er5If92PgX49LCu43SoXnuPA1VUGBwctXz8+Pub4+LitqhcsKrhd5dZ2H6vGz4F+PUyC21EugKoqpu5jtbjVMEMGhuB2m3N1rLqP1eLnQL8endC+lQvamdSpVNoyDgS4KF241jBDBuF2rVyodB+bm5t79Xey21nXGmbIoHPkeoDPpcG2k6sHCtXdx2pxu2GGDMKJ0hAdaqit5II29yYSCb58mXr1d3Z2dlxtmCGD/wM0JeulrNXvJgAAAABJRU5ErkJggg=="><div><h1 id="titel"></h1><div class="sub" id="unter"></div></div></div>
+<main id="main"></main>
+</div>
+<script>
+// Online-Tagesnachweis: Jede Person hat einen eigenen Link (…/#schluessel). Die Einträge liegen in der Tabelle im Museums-Drive.
+// abkuerzung: nur der laufende Monat, ein Eintrag je Tag, Übersicht für Matthias = die Tabelle selbst; PDF-Tagesnachweis und Erinnerungen folgen.
+const API='https://script.google.com/macros/s/AKfycbxFBdmfsJKBOBAx_oLMRmhzTN_IWKny0J1ZVsGyuPoi3ufkPYXvha42JYA9F1gzSqopDA/exec';
+const TAET=['Kasse und Aufsicht','Handwerkliches','Büro','Veranstaltung','Sonstige'];
+const WT=['So','Mo','Di','Mi','Do','Fr','Sa'], MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const pad=n=>String(n).padStart(2,'0'), now=new Date(), YM=now.getFullYear()+'-'+pad(now.getMonth()+1);
+const HEUTE=YM+'-'+pad(now.getDate()), LETZTER=YM+'-'+pad(new Date(now.getFullYear(),now.getMonth()+1,0).getDate());
+const MONAT=MON[now.getMonth()]+' '+now.getFullYear();
+const K=(location.hash.slice(1)||new URLSearchParams(location.search).get('k')||'').toLowerCase();
+let S={people:[{id:'ich',name:'',gruppe:''}],entries:{ich:{}},sent:{ich:{}}}, busy=false;
+// Schickt eine Aktion an die Tabelle und übernimmt den Stand, den sie zurückmeldet. text/plain vermeidet die Vorab-Anfrage des Browsers.
+async function api(a,mehr){ if(busy)return false; busy=true;
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({a,k:K,ym:YM},mehr))}), d=await r.json();
+  if(!d.ok)return d.fehler||'fehler';
+  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};return true}
+ catch(e){return 'netz'} finally{busy=false}}
+const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',gesperrt:'Der Monat ist schon abgeschickt und gesperrt.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.'};
+const melde=(m,f)=>{m.textContent=FEHLER[f]||'Das hat nicht geklappt. Bitte noch einmal versuchen.';m.className='info err'};
+let view={wer:'ich',seite:'monat',tag:null};
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const min=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const std=(b,e)=>(min(e)-min(b))/60, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
+const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
+const tage=p=>Object.keys(S.entries[p]||{}).filter(d=>d.startsWith(YM)).sort();
+const summe=p=>tage(p).reduce((s,d)=>s+std(S.entries[p][d].b,S.entries[p][d].e),0);
+const gesendet=p=>S.sent[p]&&S.sent[p][YM];
+function go(seite,tag){view.seite=seite;view.tag=tag||null;render();scrollTo(0,0)}
+function render(){
+ const p=S.people[0], M=$('main');
+ $('unter').textContent=view.seite==='monat'?MONAT:p.name;
+ if(view.seite==='tag'){$('titel').textContent='Tag eintragen';return tagForm(M,p)}
+ if(view.seite==='senden'){$('titel').textContent='Monat abschicken';return senden(M,p)}
+ $('titel').textContent=p.name; monat(M,p)}
+// Feiertage Rheinland-Pfalz (Ostern nach Gauß/Butcher)
+function feiertage(j){const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),t=(h+l-7*m+114)%31+1;
+ const o=new Date(j,mo-1,t,12), rel=n=>{const x=new Date(o);x.setDate(x.getDate()+n);return j+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+ return {[j+'-01-01']:'Neujahr',[rel(-2)]:'Karfreitag',[rel(1)]:'Ostermontag',[j+'-05-01']:'Tag der Arbeit',[rel(39)]:'Christi Himmelfahrt',[rel(50)]:'Pfingstmontag',[rel(60)]:'Fronleichnam',[j+'-10-03']:'Tag der Deutschen Einheit',[j+'-11-01']:'Allerheiligen',[j+'-12-25']:'1. Weihnachtstag',[j+'-12-26']:'2. Weihnachtstag'}}
+const FT=feiertage(now.getFullYear());
+function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(view.tage||[]).filter(d=>!E[d]);
+ const n=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), leer=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7;
+ let k='<div class="kal" role="group" aria-label="Kalender '+MONAT+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<div class="wt">'+w+'</div>').join('')+'<div></div>'.repeat(leer);
+ for(let t=1;t<=n;t++){const d=YM+'-'+pad(t), e=E[d], s=sel.includes(d), w=(leer+t-1)%7;
+  k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?' voll':''}${s?' sel':''}" data-d="${d}" ${zu?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+fmt(std(e.b,e.e)):''}"><span>${t}</span><small>${e?fmt(std(e.b,e.e)).replace(' Std.',' h'):(FT[d]?'Feiertag':'')}</small></button>`}
+ const ftl=Object.keys(FT).filter(d=>d.startsWith(YM)).sort().map(d=>dat(d)+' '+FT[d]).join(' · ');
+ M.innerHTML=(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat ist gesperrt.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Grüne Tage sind schon eingetragen, antippen zum Ändern.</p>')
+ +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
+ +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Erst Tage antippen'}</button>`)
+ +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`
+ +(zu?'':'<button class="sec" id="ab">Monat abschicken</button>');
+ if(zu)return;
+ M.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(E[d])return go('tag',d);view.tage=sel.includes(d)?sel.filter(x=>x!==d):sel.concat(d).sort();render()});
+ $('neu').onclick=()=>go('tag');$('ab').onclick=()=>go('senden')}
+function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]);
+ if(!ziel.length)return go('monat');
+ M.innerHTML=`<form id="fm" novalidate><h2 style="margin-top:0">${ziel.length>1?ziel.length+' Tage':dat(ziel[0])+(FT[ziel[0]]?' · '+FT[ziel[0]]:'')}</h2>
+ ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
+ <div class="two"><div><label for="fb">Beginn</label><input id="fb" type="time" value="${e.b}" required></div><div><label for="fe">Ende</label><input id="fe" type="time" value="${e.e}" required></div></div>
+ <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select>
+ <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
+ <button class="pri">${ziel.length>1?'Für alle '+ziel.length+' Tage speichern':'Speichern'}</button></form>
+ ${alt?'<button class="sec gap" id="weg">Diesen Tag löschen</button>':''}<button class="lnk" id="zur">Abbrechen</button>`;
+ const pruef=()=>{const b=$('fb').value,en=$('fe').value,m=$('msg');m.className='info';
+  if(!b||!en){m.textContent='Bitte Beginn und Ende wählen.';return null}
+  if(min(en)<=min(b)){m.textContent='Das Ende muss nach dem Beginn liegen.';m.className='info err';return null}
+  m.innerHTML='Das sind <b>'+fmt(std(b,en))+'</b>'+(ziel.length>1?' je Tag, zusammen <b>'+fmt(std(b,en)*ziel.length)+'</b>':'');
+  return {b,e:en,t:$('ft').value}};
+ ['fb','fe'].forEach(i=>$(i).oninput=pruef); if(alt)pruef();
+ $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('fm').querySelector('button');kn.disabled=true;kn.textContent='Speichert …';
+  const r=await api('speichern',{tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b:x.b,e:x.e,t:x.t});if(r===true){view.tage=[];return go('monat')}
+  kn.disabled=false;kn.textContent='Noch einmal speichern';melde($('msg'),r)};
+ $('zur').onclick=()=>go('monat'); if(alt)$('weg').onclick=async()=>{$('weg').disabled=true;const r=await api('loeschen',{datum:view.tag});if(r===true)return go('monat');$('weg').disabled=false;melde($('msg'),r)}}
+function senden(M,p){const n=tage(p.id).length;
+ M.innerHTML=`<h2 style="margin-top:0">${MONAT}</h2><div class="row"><span>Eingetragene Tage</span><b>${n}</b></div><div class="row"><span>Stunden gesamt</span><b>${fmt(summe(p.id))}</b></div>
+ <div class="info" id="msg" role="status">Nach dem Abschicken kannst du nichts mehr ändern.</div>
+ <label class="chk"><input type="checkbox" id="ja"> Meine Angaben sind richtig.</label>
+ <button class="pri" id="los" disabled style="opacity:.45">Jetzt abschicken</button><button class="lnk" id="zur">Zurück</button>`;
+ $('ja').onchange=()=>{$('los').disabled=!$('ja').checked;$('los').style.opacity=$('ja').checked?1:.45};
+ $('los').onclick=async()=>{$('los').disabled=true;$('los').textContent='Schickt ab …';const r=await api('absenden');if(r===true)return go('monat');$('los').disabled=false;$('los').textContent='Jetzt abschicken';melde($('msg'),r)};
+ $('zur').onclick=()=>go('monat')}
+async function start(){const M=$('main');$('titel').textContent='Tagesnachweis';$('unter').textContent=MONAT;
+ if(!/^[a-z0-9]{4,12}$/.test(K)){M.innerHTML='<div class="info err">'+FEHLER.link+'</div>';return}
+ M.innerHTML='<div class="info" role="status">Lädt …</div>';
+ const r=await api('laden'); if(r===true)return render();
+ M.innerHTML='<div class="info err" role="alert">'+(FEHLER[r]||FEHLER.netz)+'</div>'+(r==='link'?'':'<button class="pri" id="nochmal">Noch einmal versuchen</button>');
+ if(r!=='link')$('nochmal').onclick=start}
+start();
+</script></body></html>
