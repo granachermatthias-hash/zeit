@@ -138,7 +138,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
  <div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>
  <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div></div>
- <p class="klein">Bitte auf die nächste Viertelstunde runden, auf oder ab.</p>
+ <p class="klein">Bitte auf Viertelstunden runden.</p>
  <button type="button" class="lnk" id="mehr" style="padding-left:0">${e.b2?'Zweite Arbeitszeit entfernen':'Zweite Arbeitszeit am selben Tag hinzufügen'}</button>
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select>
  <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
