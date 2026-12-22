@@ -1,6 +1,8 @@
 /** @OnlyCurrentDoc */
 // Verbindungsstueck Online-Tagesnachweis: nimmt Eintraege der Seite an und schreibt sie in diese Tabelle.
-// Blaetter: Personen (Schluessel | Name | Art | Zeitkonto Std. | Stand nach Monat | volljaehrig ab), Eintraege, Abgesendet, Freigabe.
+// Blaetter: Personen (Schluessel | Name | Art | Zeitkonto Std. | Stand nach Monat | volljaehrig ab | Jahresurlaub Tage | Resturlaub Tage), Eintraege, Abgesendet, Freigabe.
+// Spalte D je nach Art: Minijob/Festangestellt = Zeitkonto-Stand, Sozialstunden = bestaetigte Reststunden. D, E und H traegt Matthias' Assistent nach der Monatskontrolle von Hand ein, das Skript liest sie nur.
+// Resturlaub (H) = verfuegbare Tage nach dem Monat in E; Urlaubstage spaeterer, abgeschickter Monate zieht das Skript ab. 24.12. und 31.12. kosten keinen Urlaub.
 // Monat wieder freigeben = Zeile in "Abgesendet" loeschen. Kuenftige Tage eines Monats eintragbar machen = Zeile mit dem Monat (JJJJ-MM) in "Freigabe".
 // Jugendliche: in "volljaehrig ab" das Datum des 18. Geburtstags (TT.MM.JJJJ); bis dahin gelten die Jugendregeln.
 // Einmalig im Editor ausfuehren nach Aenderungen an den Spalten ist NICHT noetig: blatt() traegt neue Spalten selbst nach.
@@ -8,6 +10,8 @@
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
 var ARTEN = ['Arbeit', 'Urlaub', 'Krankheit', 'Arbeitszeitausgleich'];
 var TZ = 'Europe/Berlin';
+var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig ab', 'Jahresurlaub Tage', 'Resturlaub Tage'];
+var AGH_WOCHE = 30; // AGH: hoechstens so viele Std. netto je Woche (Mo bis So); darueber nur Hinweis, keine Sperre
 // Gesetzliche Grenzen: stufen = [Arbeitszeit ueber Std., Pause Min.], max = Std. Arbeit am Tag, ruhe = Std. zwischen zwei Arbeitstagen.
 // Erwachsene: ArbZG Paragraf 3, 4, 5. Jugendliche: JArbSchG Paragraf 8, 11, 13. Dieselben zwei Funktionen stehen in index.html.
 function regeln(jung) { return jung ? {stufen: [[6, 60], [4.5, 30]], max: 8, ruhe: 12} : {stufen: [[9, 45], [6, 30]], max: 10, ruhe: 11}; }
@@ -22,6 +26,10 @@ function netto(x, R) {
   return Math.min(p, deckel);
 }
 function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function zahl(t) { return parseFloat(String(t).replace(',', '.')); }
+// Stunden einer Zeile aus "Eintraege": gespeicherter Wert, bei alten Zeilen ohne Wert aus den Uhrzeiten
+function stunden(r, R) { if (!r[3] || (r[9] || 'Arbeit') !== 'Arbeit') return 0; return r[11] ? zahl(r[11]) : netto({b: r[3], e: r[4], b2: r[7], e2: r[8]}, R); }
+function montag(dat) { var x = new Date(dat + 'T12:00:00Z'); return neben(dat, -((x.getUTCDay() + 6) % 7)); }
 function iso(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? t : ''); }
 
 function blatt(name, kopf) {
@@ -55,7 +63,7 @@ function doPost(e) {
     lock.waitLock(20000);
     var d = JSON.parse(e.postData.contents), k = String(d.k || ''), ym = String(d.ym || '');
     if (!/^[a-z0-9]{4,12}$/.test(k)) throw new Error('link');
-    var P = blatt('Personen', ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig ab']);
+    var P = blatt('Personen', KOPF_P);
     var p = zeilen(P).filter(function (r) { return r[0] === k; })[0];
     if (!p) throw new Error('link');
     if (!monatOk(ym)) throw new Error('monat');
@@ -101,11 +109,27 @@ function doPost(e) {
       A.appendRow([k, p[1], ym, jetzt]); zu = [k, p[1], ym, jetzt];
     } else if (d.a !== 'laden') throw new Error('eingabe');
 
-    var ein = {};
-    zeilen(E).forEach(function (r) { if (r[0] === k && r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5], art: r[9] || 'Arbeit'}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
+    var ein = {}, mein = zeilen(E).filter(function (r) { return r[0] === k; }), stand = /^\d{4}-\d{2}$/.test(p[4] || '') ? p[4] : '';
+    mein.forEach(function (r) { if (r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5], art: r[9] || 'Arbeit'}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
     out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null, heute: heute, frei: frei, vollj: vollj || null};
     // Zeitkonto-Stand fuer Minijob und Festangestellte (Stand nach Matthias' Kontrolle): wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
-    if ((p[2] === 'Minijob' || p[2] === 'Festangestellt') && p[3] && /^\d{4}-\d{2}$/.test(p[4] || '')) out.konto = {std: p[3], bis: p[4]};
+    var lohn = p[2] === 'Minijob' || p[2] === 'Festangestellt';
+    if (lohn && p[3] && stand) out.konto = {std: p[3], bis: stand};
+    // Urlaub: zaehlt erst, wenn der Monat abgeschickt ist
+    if (lohn && !isNaN(zahl(p[7]))) {
+      var ab = {}, weg = 0; zeilen(A).forEach(function (r) { if (r[0] === k) ab[r[2]] = 1; });
+      mein.forEach(function (r) { var m = r[2].slice(0, 7); if (r[9] === 'Urlaub' && m > stand && ab[m] && !/-12-(24|31)$/.test(r[2])) weg++; });
+      out.urlaub = {jahr: p[6] || '', rest: zahl(p[7]) - weg};
+    }
+    // Sozialstunden: Kontingent laeuft mit jedem gespeicherten Tag herunter; "best" ist der von Matthias bestaetigte Rest
+    if (p[2] === 'Sozialstunden' && stand && !isNaN(zahl(p[3]))) {
+      var neu = 0; mein.forEach(function (r) { if (r[2].slice(0, 7) > stand) neu += stunden(r, R(r[2])); });
+      out.soz = {best: zahl(p[3]), bis: stand, offen: zahl(p[3]) - neu};
+    }
+    if (p[2] === 'AGH') {
+      var wo = {}; mein.forEach(function (r) { var m = montag(r[2]); wo[m] = (wo[m] || 0) + stunden(r, R(r[2])); });
+      out.woche = Object.keys(wo).sort().filter(function (m) { return wo[m] > AGH_WOCHE && (m.slice(0, 7) === ym || neben(m, 6).slice(0, 7) === ym); }).map(function (m) { return {ab: m, std: wo[m]}; });
+    }
   } catch (err) { out.fehler = String(err.message); }
   finally { try { lock.releaseLock(); } catch (x) {} }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -113,6 +137,6 @@ function doPost(e) {
 function doGet() { return ContentService.createTextOutput('bereit'); }
 // Einmalig im Editor ausfuehren: legt drei erfundene Personen an (nur fuer das Muster).
 function musterPersonen() {
-  var P = blatt('Personen', ['Schlüssel', 'Name', 'Art']);
+  var P = blatt('Personen', KOPF_P);
   if (P.getLastRow() < 2) [['k7m2', 'Max Mustermann', 'Minijob'], ['r4t9', 'Erika Beispiel', 'AGH'], ['w3x8', 'Jonas Probe', 'Sozialstunden']].forEach(function (r) { P.appendRow(r); });
 }

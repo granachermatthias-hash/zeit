@@ -79,7 +79,7 @@ let S={people:[{id:'ich',name:'',gruppe:''}],entries:{ich:{}},sent:{ich:{}}}, bu
 async function api(a,mehr){ if(busy)return false; busy=true;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({a,k:K,ym:YM},mehr))}), d=await r.json();
   if(!d.ok)return d.fehler||'fehler';
-  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.heute=d.heute||'9999';S.frei=!!d.frei;S.vollj=d.vollj||'';return true}
+  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.urlaub=d.urlaub||null;S.soz=d.soz||null;S.woche=d.woche||[];S.heute=d.heute||'9999';S.frei=!!d.frei;S.vollj=d.vollj||'';return true}
  catch(e){return 'netz'} finally{busy=false}}
 async function vorStand(){ if(!HATVOR)return;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'laden',k:K,ym:VYM})}), d=await r.json();
@@ -114,13 +114,13 @@ function render(){
 // Feiertage Rheinland-Pfalz (Ostern nach Gauß/Butcher)
 function feiertage(j){const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),t=(h+l-7*m+114)%31+1;
  const o=new Date(j,mo-1,t,12), rel=n=>{const x=new Date(o);x.setDate(x.getDate()+n);return j+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
- return {[j+'-01-01']:'Neujahr',[rel(-2)]:'Karfreitag',[rel(1)]:'Ostermontag',[j+'-05-01']:'Tag der Arbeit',[rel(39)]:'Christi Himmelfahrt',[rel(50)]:'Pfingstmontag',[rel(60)]:'Fronleichnam',[j+'-10-03']:'Tag der Deutschen Einheit',[j+'-11-01']:'Allerheiligen',[j+'-12-25']:'1. Weihnachtstag',[j+'-12-26']:'2. Weihnachtstag'}}
+ return {[j+'-01-01']:'Neujahr',[rel(-2)]:'Karfreitag',[rel(1)]:'Ostermontag',[j+'-05-01']:'Tag der Arbeit',[rel(39)]:'Christi Himmelfahrt',[rel(50)]:'Pfingstmontag',[rel(60)]:'Fronleichnam',[j+'-10-03']:'Tag der Deutschen Einheit',[j+'-11-01']:'Allerheiligen',[j+'-12-24']:'Heiligabend (frei)',[j+'-12-25']:'1. Weihnachtstag',[j+'-12-26']:'2. Weihnachtstag',[j+'-12-31']:'Silvester (frei)'}}
 setzeMonat(0);
 function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(view.tage||[]).filter(d=>!E[d]);
  const n=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), leer=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7;
  let k='<div class="kal" role="group" aria-label="Kalender '+MONAT+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<div class="wt">'+w+'</div>').join('')+'<div></div>'.repeat(leer);
  for(let t=1;t<=n;t++){const d=YM+'-'+pad(t), e=E[d], s=sel.includes(d), w=(leer+t-1)%7, ku=e&&KURZ[e.art], zk=d>S.heute&&!S.frei&&!e;
-  k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?(ku?' '+ku[0]:' voll'):''}${s?' sel':''}${zk?' zu':''}" data-d="${d}" ${zu||zk?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+(ku?e.art:fmt(dauer(e,d))):''}${zk?' noch gesperrt':''}"><span>${t}</span><small>${e?(ku?ku[1]:fmt(dauer(e,d)).replace(' Std.',' h')):(FT[d]?'Feiertag':'')}</small></button>`}
+  k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?(ku?' '+ku[0]:' voll'):''}${s?' sel':''}${zk?' zu':''}" data-d="${d}" ${zu||zk?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+(ku?e.art:fmt(dauer(e,d))):''}${zk?' noch gesperrt':''}"><span>${t}</span><small>${e?(ku?ku[1]:fmt(dauer(e,d)).replace(' Std.',' h')):(FT[d]?(FT[d].includes('frei')?'frei':'Feiertag'):'')}</small></button>`}
  const ftl=Object.keys(FT).filter(d=>d.startsWith(YM)).sort().map(d=>dat(d)+' '+FT[d]).join(' · ');
  const offen=!vor&&VOR&&VOR.n&&!VOR.zu;
  M.innerHTML=(vor?`<div class="info"><b>Du bist im Vormonat: ${MONAT}.</b><button class="sec" id="mw" style="margin-top:10px">Zurück zu ${MON[echt.getMonth()]}</button></div>`
@@ -128,7 +128,7 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  +(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat ist gesperrt.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Farbige Tage sind schon eingetragen, antippen zum Ändern.'+(!vor&&!S.frei&&S.heute<LETZTER?' Künftige Tage werden erst zum Monatsabschluss freigeschaltet.':'')+'</p>')
  +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
  +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Erst Tage antippen'}</button>`)
- +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`+konto(p)
+ +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`+woche()+konto(p)
  +(zu?'':'<button class="sec" id="ab">Monat abschicken</button>')
  +(!vor&&HATVOR&&!offen?`<button class="lnk" id="mw">Vormonat ${MON[VD.getMonth()]} ansehen oder ändern</button>`:'');
  if($('mw'))$('mw').onclick=()=>wechsel(vor?0:1);
@@ -137,8 +137,15 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  $('neu').onclick=()=>go('tag');$('ab').onclick=()=>go('senden')}
 // Zeitkonto-Stand (nur Minijob): Zahl aus der letzten Lohnabrechnung, von Hand aus dem Zeitkonto übertragen. Nichts wird dazugerechnet,
 // weil erst die Lohnabrechnung festlegt, wie viele Stunden ausbezahlt werden.
-function konto(p){const k=S.konto;if(!k||vor)return'';const x=parseFloat(String(k.std).replace(',','.'));if(isNaN(x))return'';
- const b=new Date(k.bis+'-01T12:00');return `<div class="row" style="margin-top:8px"><span>Dein Zeitkonto<br><small>Stand nach Abrechnung ${MON[b.getMonth()]} ${b.getFullYear()}</small></span><b>${(x<0?'−':x>0?'+':'')+fmt(Math.abs(x))}</b></div>`}
+const zeile=(t,kl,w)=>`<div class="row" style="margin-top:8px"><span>${t}<br><small>${kl}</small></span><b>${w}</b></div>`, mj=ym=>{const b=new Date(ym+'-01T12:00');return MON[b.getMonth()]+' '+b.getFullYear()}, tg=n=>String(n).replace('.',',')+(n===1?' Tag':' Tage');
+function konto(p){if(vor)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,x=k?parseFloat(String(k.std).replace(',','.')):NaN;
+ if(!isNaN(x))h+=zeile('Dein Zeitkonto','Stand nach Abrechnung '+mj(k.bis),(x<0?'−':x>0?'+':'')+fmt(Math.abs(x)));
+ // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
+ if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr. ':'')+'Abgezogen wird beim Abschicken.','noch '+tg(u.rest));
+ if(s)h+=zeile('Noch zu leisten','laut deinen Einträgen',fmt(Math.max(0,s.offen)))+zeile('Vom Museum bestätigt','Stand nach '+mj(s.bis),'noch '+fmt(s.best));
+ return h}
+// AGH: mehr als 30 Std. in einer Woche (Mo bis So) gibt nur einen Hinweis, gespeichert wird trotzdem
+const woche=()=>(S.woche||[]).map(w=>`<div class="info err" role="alert">In der Woche ab ${dat(w.ab)} sind es <b>${fmt(w.std)}</b> Arbeitszeit. Bei AGH sind höchstens 30 Stunden pro Woche erlaubt. Bitte prüfen oder bei Matthias melden.</div>`).join('');
 // Uhrzeit als zwei Auswahllisten (Stunde, nur Viertelstunden; alte krumme Minuten bleiben beim Ändern sichtbar) statt des Uhrzeitrads vom Handy
 const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set(['00','15','30','45'].concat(m||[]))].sort();
  return `<fieldset><legend>${name}</legend><div class="zeit"><select class="f" id="${id}h" aria-label="${name} Stunde"><option value="">–</option>${[...Array(24)].map((_,i)=>`<option${pad(i)===h?' selected':''}>${pad(i)}</option>`).join('')}</select><span>:</span><select class="f" id="${id}m" aria-label="${name} Minute">${ms.map(x=>`<option${x===(m||'00')?' selected':''}>${x}</option>`).join('')}</select><span>Uhr</span></div></fieldset>`};
