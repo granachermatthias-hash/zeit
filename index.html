@@ -26,6 +26,9 @@ label{display:block;font-weight:600;margin:16px 0 6px}
 input,select.f{font:400 20px Barlow,sans-serif;width:100%;padding:13px 12px;border:2px solid #9D9D9C;border-radius:10px;background:#fff;color:#2B2D2F;min-height:54px}
 .two{display:flex;gap:12px}.two>div{flex:1;min-width:0}
 .zeit{display:flex;gap:6px;align-items:center}.zeit select{flex:1;min-width:0;padding:13px 6px;text-align:center}.zeit span{font-weight:600}
+
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:10px}.muell{width:54px;height:54px;flex:none;border:2px solid #9D9D9C;border-radius:10px;background:#fff;color:#B84A0A;display:flex;align-items:center;justify-content:center;padding:0}
+.two .pri,.two .sec{flex:1;margin:0}
 fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;padding:0;margin:16px 0 6px}
 .info{background:#F3ECE0;border-left:5px solid #2F7A4A;padding:12px 14px;margin:18px 0}
 .err{border-left-color:#B84A0A;font-weight:600}
@@ -111,7 +114,8 @@ const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set([
 const zeit=id=>$(id+'h').value?$(id+'h').value+':'+$(id+'m').value:'';
 function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]);
  if(!ziel.length)return go('monat');
- M.innerHTML=`<form id="fm" novalidate><h2 style="margin-top:0">${ziel.length>1?ziel.length+' Tage':dat(ziel[0])+(FT[ziel[0]]?' · '+FT[ziel[0]]:'')}</h2>
+ M.innerHTML=`<form id="fm" novalidate><div class="kopf"><h2 style="margin:0">${ziel.length>1?ziel.length+' Tage':dat(ziel[0])+(FT[ziel[0]]?' · '+FT[ziel[0]]:'')}</h2>${alt?'<button type="button" class="muell" id="weg" aria-label="Eintrag löschen"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button>':''}</div>
+ ${alt?`<div class="info err" id="frage" hidden role="alertdialog" aria-label="Eintrag löschen"><div>Eintrag vom ${dat(ziel[0])} löschen?</div><div class="two" style="margin-top:10px"><button type="button" class="pri" id="wegja">Löschen</button><button type="button" class="sec" id="wegnein">Abbrechen</button></div></div>`:''}
  ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
  <div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>
  <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div></div>
@@ -119,7 +123,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select>
  <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
  <button class="pri" id="sp">${ziel.length>1?'Für alle '+ziel.length+' Tage speichern':'Speichern'}</button></form>
- ${alt?'<button class="sec gap" id="weg">Diesen Tag löschen</button>':''}<button class="lnk" id="zur">Abbrechen</button>`;
+ <button class="lnk" id="zur">Abbrechen</button>`;
  const pruef=()=>{const b=zeit('fb'),en=zeit('fe'),zwei=!$('zw').hidden,b2=zwei?zeit('gb'):'',e2=zwei?zeit('ge'):'',m=$('msg'),f=t=>{m.textContent=t;m.className='info err';return null};m.className='info';
   if(!b||!en){m.textContent='Bitte Beginn und Ende wählen.';return null}
   if(min(en)<=min(b))return f('Das Ende muss nach dem Beginn liegen.');
@@ -134,7 +138,8 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('sp');kn.disabled=true;kn.textContent='Speichert …';
   const r=await api('speichern',Object.assign({tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b2:'',e2:''},x));if(r===true){view.tage=[];return go('monat')}
   kn.disabled=false;kn.textContent='Noch einmal speichern';melde($('msg'),r)};
- $('zur').onclick=()=>go('monat'); if(alt)$('weg').onclick=async()=>{$('weg').disabled=true;const r=await api('loeschen',{datum:view.tag});if(r===true)return go('monat');$('weg').disabled=false;melde($('msg'),r)}}
+ $('zur').onclick=()=>go('monat'); if(alt){$('weg').onclick=()=>{$('frage').hidden=false;$('wegnein').focus()};$('wegnein').onclick=()=>{$('frage').hidden=true};
+  $('wegja').onclick=async()=>{$('wegja').disabled=true;$('wegja').textContent='Löscht …';const r=await api('loeschen',{datum:view.tag});if(r===true)return go('monat');$('wegja').disabled=false;$('wegja').textContent='Löschen';$('frage').hidden=true;melde($('msg'),r)}}}
 function senden(M,p){const n=tage(p.id).length;
  M.innerHTML=`<h2 style="margin-top:0">${MONAT}</h2><div class="row"><span>Eingetragene Tage</span><b>${n}</b></div><div class="row"><span>Stunden gesamt</span><b>${fmt(summe(p.id))}</b></div>
  <div class="info" id="msg" role="status">Nach dem Abschicken kannst du nichts mehr ändern.</div>
