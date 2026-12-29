@@ -132,7 +132,7 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  +(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat wurde schon gesendet.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Farbige Tage sind schon eingetragen, antippen zum Ändern.'+(!vor&&!S.frei&&S.heute<LETZTER?' Künftige Tage werden erst zum Monatsabschluss freigeschaltet.':'')+'</p>')
  +`<div class="mon"><button id="mz" aria-label="Einen Monat zurück" ${vor>0||!vor&&!HATVOR?'disabled':''}>‹</button><h2>${MONAT}</h2><button id="mv" aria-label="Einen Monat vor" ${vor<0||!vor&&!S.folge?'disabled':''}>›</button></div>`
  +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
- +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Erst Tage antippen'}</button>`)
+ +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Tag(e) antippen'}</button>`)
  +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`+woche()+konto(p)
  +(zu||vor<0?'':'<button class="sec" id="ab">Monat abschicken</button>')
  +(!vor&&HATVOR&&!offen?`<button class="lnk" id="mw">Vormonat ${MON[VD.getMonth()]} ansehen oder ändern</button>`:'');
