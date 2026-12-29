@@ -66,12 +66,13 @@ function doPost(e) {
     var P = blatt('Personen', KOPF_P);
     var p = zeilen(P).filter(function (r) { return r[0] === k; })[0];
     if (!p) throw new Error('link');
-    if (!monatOk(ym)) throw new Error('monat');
+    // Folgemonat: ansehen und eintragen, sobald er im Blatt Freigabe steht; abschicken erst, wenn er laeuft
+    var F = blatt('Freigabe', ['Monat', 'Freigegeben am']), j = new Date(), folge = Utilities.formatDate(new Date(j.getFullYear(), j.getMonth() + 1, 15), TZ, 'yyyy-MM');
+    var freigabe = function (m) { return zeilen(F).some(function (r) { return r[0] === m; }); }, frei = freigabe(ym);
+    if (!monatOk(ym) && !(ym === folge && frei && d.a !== 'absenden')) throw new Error('monat');
     var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2', 'Tagesart', 'Pause Min.', 'Stunden']);
     var A = blatt('Abgesendet', ['Schlüssel', 'Name', 'Monat', 'Abgesendet am']);
     var zu = zeilen(A).filter(function (r) { return r[0] === k && r[2] === ym; })[0];
-    var F = blatt('Freigabe', ['Monat', 'Freigegeben am']);
-    var frei = zeilen(F).some(function (r) { return r[0] === ym; });
     var jetzt = Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'), heute = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
     var vollj = iso(p[5]), R = function (dat) { return regeln(vollj && dat < vollj); };
     var alle = zeilen(E), zeileVon = function (dat) { for (var i = 0; i < alle.length; i++) if (alle[i][0] === k && alle[i][2] === dat) return i + 2; return 0; };
@@ -111,7 +112,7 @@ function doPost(e) {
 
     var ein = {}, mein = zeilen(E).filter(function (r) { return r[0] === k; }), stand = /^\d{4}-\d{2}$/.test(p[4] || '') ? p[4] : '';
     mein.forEach(function (r) { if (r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5], art: r[9] || 'Arbeit'}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
-    out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null, heute: heute, frei: frei, vollj: vollj || null};
+    out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null, heute: heute, frei: frei, folge: freigabe(folge), vollj: vollj || null};
     // Zeitkonto-Stand fuer Minijob und Festangestellte (Stand nach Matthias' Kontrolle): wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
     var lohn = p[2] === 'Minijob' || p[2] === 'Festangestellt';
     if (lohn && p[3] && stand) out.konto = {std: p[3], bis: stand};

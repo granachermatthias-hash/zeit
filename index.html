@@ -56,6 +56,8 @@ th:last-child,td:last-child{border-right:0;text-align:right}
 .tg:disabled{opacity:.75}
 /* abgeschickter Monat: alles grau */
 .kal.aus .tg,.kal.aus .tg small{background:#DDDEDE;border-color:transparent;color:#5F6366;opacity:1}.kal.aus .wt{color:#6B6F73}
+.mon{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.mon h2{margin:0}
+.mon button{width:54px;height:54px;padding:0;font-size:30px;line-height:1;background:#fff;border:2px solid #2B2D2F}.mon button:disabled{opacity:.25}
 .hilfe{font-size:16px;margin:4px 0 10px}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
@@ -64,14 +66,14 @@ th:last-child,td:last-child{border-right:0;text-align:right}
 </div>
 <script>
 // Online-Tagesnachweis: Jede Person hat einen eigenen Link (…/#schluessel). Die Einträge liegen in der Tabelle im Museums-Drive.
-// abkuerzung: nur laufender Monat und Vormonat, ein Eintrag je Tag, Ruhezeit über den Monatswechsel prüft nur die Tabelle (Meldung dann allgemein), Übersicht für Matthias = die Tabelle selbst; PDF-Tagesnachweis und Erinnerungen folgen.
+// abkuerzung: nur Vormonat, laufender und (wenn freigegeben) Folgemonat, ein Eintrag je Tag, Ruhezeit über den Monatswechsel prüft nur die Tabelle (Meldung dann allgemein), Übersicht für Matthias = die Tabelle selbst; PDF-Tagesnachweis und Erinnerungen folgen.
 const API='https://script.google.com/macros/s/AKfycbxFBdmfsJKBOBAx_oLMRmhzTN_IWKny0J1ZVsGyuPoi3ufkPYXvha42JYA9F1gzSqopDA/exec';
 const TAET=['Kasse und Aufsicht','Handwerkliches','Büro','Veranstaltung','Sonstige'];
 const ARTEN=['Arbeit','Urlaub','Krankheit','Arbeitszeitausgleich'], KURZ={Urlaub:['ur','Urlaub'],Krankheit:['kr','krank'],Arbeitszeitausgleich:['az','Ausgl.']};
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'], MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const pad=n=>String(n).padStart(2,'0'), echt=new Date(), ymVon=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
 const START='2026-12'; // erster Monat mit Online-Nachweis: davor gibt es keinen Vormonat
-// now = der angezeigte Monat (laufender oder Vormonat), VOR = Stand des Vormonats für den roten Hinweis
+// vor = 1 Vormonat, 0 laufender, -1 Folgemonat; now = der angezeigte Monat, VOR = Stand des Vormonats für den roten Hinweis
 let now,YM,LETZTER,MONAT,FT,vor=0,VOR=null;
 function setzeMonat(v){vor=v;now=new Date(echt.getFullYear(),echt.getMonth()-v,1,12);YM=ymVon(now);LETZTER=YM+'-'+pad(new Date(now.getFullYear(),now.getMonth()+1,0).getDate());MONAT=MON[now.getMonth()]+' '+now.getFullYear();FT=feiertage(now.getFullYear())}
 const VD=new Date(echt.getFullYear(),echt.getMonth()-1,1,12), VYM=ymVon(VD), VNAME=MON[VD.getMonth()]+' '+VD.getFullYear(), HATVOR=VYM>=START;
@@ -81,14 +83,14 @@ let S={people:[{id:'ich',name:'',gruppe:''}],entries:{ich:{}},sent:{ich:{}}}, bu
 async function api(a,mehr){ if(busy)return false; busy=true;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({a,k:K,ym:YM},mehr))}), d=await r.json();
   if(!d.ok)return d.fehler||'fehler';
-  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.urlaub=d.urlaub||null;S.soz=d.soz||null;S.woche=d.woche||[];S.heute=d.heute||'9999';S.frei=!!d.frei;S.vollj=d.vollj||'';return true}
+  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.urlaub=d.urlaub||null;S.soz=d.soz||null;S.woche=d.woche||[];S.heute=d.heute||'9999';S.frei=!!d.frei;S.folge=!!d.folge;S.vollj=d.vollj||'';return true}
  catch(e){return 'netz'} finally{busy=false}}
 async function vorStand(){ if(!HATVOR)return;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'laden',k:K,ym:VYM})}), d=await r.json();
   if(d.ok){VOR={n:Object.keys(d.eintraege||{}).length,zu:d.gesendet};if(!vor&&view.seite==='monat')render()}}catch(e){}}
-async function wechsel(v){const M=$('main');M.innerHTML='<div class="info" role="status">Lädt …</div>';setzeMonat(v);view.tage=[];const r=await api('laden');
- if(r!==true){setzeMonat(v?0:1);await api('laden')} go('monat'); if(!vor)vorStand()}
-const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat ist schon abgeschickt und gesperrt.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.'};
+async function wechsel(v){const M=$('main'), alt=vor;M.innerHTML='<div class="info" role="status">Lädt …</div>';setzeMonat(v);view.tage=[];const r=await api('laden');
+ if(r!==true){setzeMonat(alt);await api('laden')} go('monat'); if(!vor)vorStand()}
+const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat wurde schon gesendet.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.'};
 const melde=(m,f)=>{m.textContent=FEHLER[f]||'Das hat nicht geklappt. Bitte noch einmal versuchen.';m.className='info err'};
 let view={wer:'ich',seite:'monat',tag:null};
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -125,22 +127,24 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
   k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?(ku?' '+ku[0]:' voll'):''}${s?' sel':''}${zk?' zu':''}" data-d="${d}" ${zu||zk?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+(ku?e.art:fmt(dauer(e,d))):''}${zk?' noch gesperrt':''}"><span>${t}</span><small>${e?(ku?ku[1]:fmt(dauer(e,d)).replace(' Std.',' h')):(FT[d]?(FT[d].includes('frei')?'frei':'Feiertag'):'')}</small></button>`}
  const ftl=Object.keys(FT).filter(d=>d.startsWith(YM)).sort().map(d=>dat(d)+' '+FT[d]).join(' · ');
  const offen=!vor&&VOR&&VOR.n&&!VOR.zu;
- M.innerHTML=(vor?`<div class="info"><b>Du bist im Vormonat: ${MONAT}.</b><button class="sec" id="mw" style="margin-top:10px">Zurück zu ${MON[echt.getMonth()]}</button></div>`
+ M.innerHTML=(vor>0?`<div class="info"><b>Du bist im Vormonat: ${MONAT}.</b><button class="sec" id="mw" style="margin-top:10px">Zurück zu ${MON[echt.getMonth()]}</button></div>`
   :offen?`<div class="rot" role="alert"><b>${VNAME} ist noch nicht abgeschickt!</b><br>Bitte prüfen und abschicken.<button class="pri" id="mw" style="margin-top:10px">${MON[VD.getMonth()]} öffnen</button></div>`:'')
- +(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat ist gesperrt.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Farbige Tage sind schon eingetragen, antippen zum Ändern.'+(!vor&&!S.frei&&S.heute<LETZTER?' Künftige Tage werden erst zum Monatsabschluss freigeschaltet.':'')+'</p>')
+ +(zu?`<div class="info">Abgeschickt am ${esc(zu)}. Der Monat wurde schon gesendet.</div>`:'<p class="hilfe">Tippe die Tage an, die du eintragen möchtest. Farbige Tage sind schon eingetragen, antippen zum Ändern.'+(!vor&&!S.frei&&S.heute<LETZTER?' Künftige Tage werden erst zum Monatsabschluss freigeschaltet.':'')+'</p>')
+ +`<div class="mon"><button id="mz" aria-label="Einen Monat zurück" ${vor>0||!vor&&!HATVOR?'disabled':''}>‹</button><h2>${MONAT}</h2><button id="mv" aria-label="Einen Monat vor" ${vor<0||!vor&&!S.folge?'disabled':''}>›</button></div>`
  +k+'</div>'+(ftl?`<p class="hilfe">Feiertage: ${ftl}</p>`:'')
  +(zu?'':`<button class="pri" id="neu" ${sel.length?'':'disabled style="opacity:.45"'}>${sel.length>1?sel.length+' Tage eintragen':sel.length?'Tag eintragen':'Erst Tage antippen'}</button>`)
  +`<div class="sum"><span>Summe ${MON[now.getMonth()]}</span><span>${fmt(summe(p.id))}</span></div>`+woche()+konto(p)
- +(zu?'':'<button class="sec" id="ab">Monat abschicken</button>')
+ +(zu||vor<0?'':'<button class="sec" id="ab">Monat abschicken</button>')
  +(!vor&&HATVOR&&!offen?`<button class="lnk" id="mw">Vormonat ${MON[VD.getMonth()]} ansehen oder ändern</button>`:'');
+ $('mz').onclick=()=>wechsel(vor+1);$('mv').onclick=()=>wechsel(vor-1);
  if($('mw'))$('mw').onclick=()=>wechsel(vor?0:1);
  if(zu)return;
  M.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(E[d])return go('tag',d);view.tage=sel.includes(d)?sel.filter(x=>x!==d):sel.concat(d).sort();render()});
- $('neu').onclick=()=>go('tag');$('ab').onclick=()=>go('senden')}
+ $('neu').onclick=()=>go('tag');if($('ab'))$('ab').onclick=()=>go('senden')}
 // Zeitkonto-Stand (nur Minijob): Zahl aus der letzten Lohnabrechnung, von Hand aus dem Zeitkonto übertragen. Nichts wird dazugerechnet,
 // weil erst die Lohnabrechnung festlegt, wie viele Stunden ausbezahlt werden.
 const zeile=(t,kl,w)=>`<div class="row" style="margin-top:8px"><span>${t}<br><small>${kl}</small></span><b>${w}</b></div>`, mj=ym=>{const b=new Date(ym+'-01T12:00');return MON[b.getMonth()]+' '+b.getFullYear()}, tg=n=>String(n).replace('.',',')+(n===1?' Tag':' Tage');
-function konto(p){if(vor)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,x=k?parseFloat(String(k.std).replace(',','.')):NaN;
+function konto(p){if(vor>0)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,x=k?parseFloat(String(k.std).replace(',','.')):NaN;
  if(!isNaN(x))h+=zeile('Dein Zeitkonto','Stand nach Abrechnung '+mj(k.bis),(x<0?'−':x>0?'+':'')+fmt(Math.abs(x)));
  // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
  if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr. ':'')+'Abgezogen wird beim Abschicken.','noch '+tg(u.rest));
