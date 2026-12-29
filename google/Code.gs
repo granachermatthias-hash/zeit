@@ -1,6 +1,6 @@
 /** @OnlyCurrentDoc */
 // Verbindungsstueck Online-Tagesnachweis: nimmt Eintraege der Seite an und schreibt sie in diese Tabelle.
-// Blaetter: Personen (Schluessel | Name | Art | Zeitkonto Std. | Stand nach Monat | volljaehrig ab | Jahresurlaub Tage | Resturlaub Tage), Eintraege, Abgesendet, Freigabe.
+// Blaetter: Personen (Schluessel | Name | Art | Zeitkonto Std. | Stand nach Monat | volljaehrig ab | Jahresurlaub Tage | Resturlaub Tage | Soll Std. je Tag), Eintraege, Abgesendet, Freigabe.
 // Spalte D je nach Art: Minijob/Festangestellt = Zeitkonto-Stand, Sozialstunden = bestaetigte Reststunden. D, E und H traegt Matthias' Assistent nach der Monatskontrolle von Hand ein, das Skript liest sie nur.
 // Resturlaub (H) = verfuegbare Tage nach dem Monat in E; Urlaubstage spaeterer, abgeschickter Monate zieht das Skript ab. 24.12. und 31.12. kosten keinen Urlaub.
 // Monat wieder freigeben = Zeile in "Abgesendet" loeschen. Kuenftige Tage eines Monats eintragbar machen = Zeile mit dem Monat (JJJJ-MM) in "Freigabe".
@@ -10,7 +10,7 @@
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
 var ARTEN = ['Arbeit', 'Urlaub', 'Krankheit', 'Arbeitszeitausgleich'];
 var TZ = 'Europe/Berlin';
-var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig ab', 'Jahresurlaub Tage', 'Resturlaub Tage'];
+var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig ab', 'Jahresurlaub Tage', 'Resturlaub Tage', 'Soll Std. je Tag'];
 var AGH_WOCHE = 30; // AGH: hoechstens so viele Std. netto je Woche (Mo bis So); darueber nur Hinweis, keine Sperre
 // Gesetzliche Grenzen: stufen = [Arbeitszeit ueber Std., Pause Min.], max = Std. Arbeit am Tag, ruhe = Std. zwischen zwei Arbeitstagen.
 // Erwachsene: ArbZG Paragraf 3, 4, 5. Jugendliche: JArbSchG Paragraf 8, 11, 13. Dieselben zwei Funktionen stehen in index.html.
@@ -29,6 +29,14 @@ function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.ge
 function zahl(t) { return parseFloat(String(t).replace(',', '.')); }
 // Stunden einer Zeile aus "Eintraege": gespeicherter Wert, bei alten Zeilen ohne Wert aus den Uhrzeiten
 function stunden(r, R) { if (!r[3] || (r[9] || 'Arbeit') !== 'Arbeit') return 0; return r[11] ? zahl(r[11]) : netto({b: r[3], e: r[4], b2: r[7], e2: r[8]}, R); }
+// Feiertage Rheinland-Pfalz, 24.12. und 31.12. (frei) und Wochenenden: kein Soll. Ostern nach Gauss/Butcher, dieselbe Liste steht in index.html.
+function sollFrei(dat) {
+  var j = +dat.slice(0, 4), t = new Date(dat + 'T12:00:00Z').getUTCDay();
+  if (t === 0 || t === 6 || ['01-01', '05-01', '10-03', '11-01', '12-24', '12-25', '12-26', '12-31'].indexOf(dat.slice(5)) >= 0) return true;
+  var a = j % 19, b = Math.floor(j / 100), c = j % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), q = h + l - 7 * m + 114;
+  var ostern = j + '-0' + Math.floor(q / 31) + '-' + ('0' + (q % 31 + 1)).slice(-2);
+  return [-2, 1, 39, 50, 60].some(function (n) { return neben(ostern, n) === dat; });
+}
 function montag(dat) { var x = new Date(dat + 'T12:00:00Z'); return neben(dat, -((x.getUTCDay() + 6) % 7)); }
 function iso(t) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t || ''); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? t : ''); }
 
@@ -116,6 +124,15 @@ function doPost(e) {
     // Zeitkonto-Stand fuer Minijob und Festangestellte (Stand nach Matthias' Kontrolle): wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
     var lohn = p[2] === 'Minijob' || p[2] === 'Festangestellt';
     if (lohn && p[3] && stand) out.konto = {std: p[3], bis: stand};
+    // Festangestellte mit Soll (Spalte I): Saldo laeuft mit jedem gespeicherten Tag nach dem Stand-Monat mit. Arbeit = Stunden minus Soll, Arbeitszeitausgleich = minus Soll, Urlaub und Krankheit neutral, leere Tage zaehlen nicht.
+    // abkuerzung: ein Soll fuer alle Tage; aendert sich der Vertrag, erst Stand (D/E) bis dahin nachtragen, dann das Soll aendern.
+    if (out.konto && p[2] === 'Festangestellt' && zahl(p[8]) > 0) {
+      var sal = zahl(p[3]); mein.forEach(function (r) {
+        var a = r[9] || 'Arbeit', soll = sollFrei(r[2]) ? 0 : zahl(p[8]);
+        if (r[2].slice(0, 7) > stand) sal += a === 'Arbeit' ? stunden(r, R(r[2])) - soll : a === 'Arbeitszeitausgleich' ? -soll : 0;
+      });
+      out.konto.saldo = Math.round(sal * 100) / 100;
+    }
     // Urlaub: zaehlt erst, wenn der Monat abgeschickt ist
     if (lohn && !isNaN(zahl(p[7]))) {
       var ab = {}, weg = 0; zeilen(A).forEach(function (r) { if (r[0] === k) ab[r[2]] = 1; });

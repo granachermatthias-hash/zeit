@@ -141,11 +141,13 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
  if(zu)return;
  M.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(E[d])return go('tag',d);view.tage=sel.includes(d)?sel.filter(x=>x!==d):sel.concat(d).sort();render()});
  $('neu').onclick=()=>go('tag');if($('ab'))$('ab').onclick=()=>go('senden')}
-// Zeitkonto-Stand (nur Minijob): Zahl aus der letzten Lohnabrechnung, von Hand aus dem Zeitkonto übertragen. Nichts wird dazugerechnet,
+// Zeitkonto: Festangestellte sehen den mitlaufenden Saldo (rechnet die Tabelle). Minijob: nur der von Hand übertragene Stand, nichts wird dazugerechnet,
 // weil erst die Lohnabrechnung festlegt, wie viele Stunden ausbezahlt werden.
 const zeile=(t,kl,w)=>`<div class="row" style="margin-top:8px"><span>${t}<br><small>${kl}</small></span><b>${w}</b></div>`, mj=ym=>{const b=new Date(ym+'-01T12:00');return MON[b.getMonth()]+' '+b.getFullYear()}, tg=n=>String(n).replace('.',',')+(n===1?' Tag':' Tage');
 function konto(p){if(vor>0)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,x=k?parseFloat(String(k.std).replace(',','.')):NaN;
- if(!isNaN(x))h+=zeile('Dein Zeitkonto','Stand nach Abrechnung '+mj(k.bis),(x<0?'−':x>0?'+':'')+fmt(Math.abs(x)));
+ const vz=x=>(x<0?'−':x>0?'+':'')+fmt(Math.abs(x));
+ if(k&&k.saldo!==undefined)h+=zeile('Dein Zeitkonto','mit allen gespeicherten Tagen',vz(k.saldo))+zeile('Fester Stand','nach '+mj(k.bis),vz(x));
+ else if(!isNaN(x))h+=zeile('Dein Zeitkonto','Stand nach Abrechnung '+mj(k.bis),vz(x));
  // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
  if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr. ':'')+'Abgezogen wird beim Abschicken.','noch '+tg(u.rest));
  if(s)h+=zeile('Noch zu leisten','laut deinen Einträgen',fmt(Math.max(0,s.offen)))+zeile('Vom Museum bestätigt','Stand nach '+mj(s.bis),'noch '+fmt(s.best));
