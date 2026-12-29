@@ -54,6 +54,8 @@ th:last-child,td:last-child{border-right:0;text-align:right}
 .tg.zu{opacity:.4}
 .tg.sel{border-color:#2B2D2F;border-width:3px;background:#F26B1D;color:#2B2D2F}
 .tg:disabled{opacity:.75}
+/* abgeschickter Monat: alles grau */
+.kal.aus .tg,.kal.aus .tg small{background:#DDDEDE;border-color:transparent;color:#5F6366;opacity:1}.kal.aus .wt{color:#6B6F73}
 .hilfe{font-size:16px;margin:4px 0 10px}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
@@ -118,7 +120,7 @@ function feiertage(j){const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4)
 setzeMonat(0);
 function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(view.tage||[]).filter(d=>!E[d]);
  const n=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), leer=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7;
- let k='<div class="kal" role="group" aria-label="Kalender '+MONAT+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<div class="wt">'+w+'</div>').join('')+'<div></div>'.repeat(leer);
+ let k='<div class="kal'+(zu?' aus':'')+'" role="group" aria-label="Kalender '+MONAT+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<div class="wt">'+w+'</div>').join('')+'<div></div>'.repeat(leer);
  for(let t=1;t<=n;t++){const d=YM+'-'+pad(t), e=E[d], s=sel.includes(d), w=(leer+t-1)%7, ku=e&&KURZ[e.art], zk=d>S.heute&&!S.frei&&!e;
   k+=`<button class="tg${w===5?' sa':''}${w===6||FT[d]?' ft':''}${e?(ku?' '+ku[0]:' voll'):''}${s?' sel':''}${zk?' zu':''}" data-d="${d}" ${zu||zk?'disabled':''} aria-pressed="${s}" aria-label="${dat(d)}${FT[d]?' '+FT[d]:''}${e?' eingetragen '+(ku?e.art:fmt(dauer(e,d))):''}${zk?' noch gesperrt':''}"><span>${t}</span><small>${e?(ku?ku[1]:fmt(dauer(e,d)).replace(' Std.',' h')):(FT[d]?(FT[d].includes('frei')?'frei':'Feiertag'):'')}</small></button>`}
  const ftl=Object.keys(FT).filter(d=>d.startsWith(YM)).sort().map(d=>dat(d)+' '+FT[d]).join(' · ');
