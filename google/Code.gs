@@ -128,11 +128,13 @@ function doPost(e) {
     // Festangestellte mit Soll (Spalte I): Saldo laeuft mit jedem gespeicherten Tag nach dem Stand-Monat mit. Arbeit = Stunden minus Soll, Arbeitszeitausgleich = minus Soll, Urlaub und Krankheit neutral, leere Tage zaehlen nicht.
     // abkuerzung: ein Soll fuer alle Tage; aendert sich der Vertrag, erst Stand (D/E) bis dahin nachtragen, dann das Soll aendern.
     if (out.konto && p[2] === 'Festangestellt' && zahl(p[8]) > 0) {
-      var sal = zahl(p[3]); mein.forEach(function (r) {
-        var a = r[9] || 'Arbeit', soll = sollFrei(r[2]) ? 0 : zahl(p[8]);
-        if (r[2].slice(0, 7) > stand) sal += a === 'Arbeit' ? stunden(r, R(r[2])) - soll : a === 'Arbeitszeitausgleich' ? -soll : 0;
+      var sal = zahl(p[3]), mon = 0; mein.forEach(function (r) {
+        var a = r[9] || 'Arbeit', soll = sollFrei(r[2]) ? 0 : zahl(p[8]), v = a === 'Arbeit' ? stunden(r, R(r[2])) - soll : a === 'Arbeitszeitausgleich' ? -soll : 0;
+        if (r[2].slice(0, 7) > stand) sal += v;
+        if (r[2].slice(0, 7) === ym) mon += v;
       });
       out.konto.saldo = Math.round(sal * 100) / 100;
+      if (ym > stand) out.konto.monat = Math.round(mon * 100) / 100; // nur der angezeigte Monat; steckt er schon im Stand, entfaellt die Zeile
     }
     // Urlaub: zaehlt erst, wenn der Monat abgeschickt ist
     if (lohn && !isNaN(zahl(p[7]))) {
