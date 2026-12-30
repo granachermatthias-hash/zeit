@@ -146,7 +146,7 @@ function monat(M,p){const zu=gesendet(p.id), E=S.entries[p.id], sel=view.tage=(v
 const zeile=(t,kl,w)=>`<div class="row" style="margin-top:8px"><span>${t}${kl?`<br><small>${kl}</small>`:''}</span><b>${w}</b></div>`, mj=ym=>{const b=new Date(ym+'-01T12:00');return MON[b.getMonth()]+' '+b.getFullYear()}, tg=n=>String(n).replace('.',',')+(n===1?' Tag':' Tage');
 function konto(p){if(vor>0)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,x=k?parseFloat(String(k.std).replace(',','.')):NaN;
  const vz=x=>(x<0?'−':x>0?'+':'')+fmt(Math.abs(x));
- if(k&&k.saldo!==undefined)h+=(k.monat!==undefined?zeile('Zeitsaldo '+MON[now.getMonth()],'',vz(k.monat)):'')+zeile('Zeitsaldo Gesamt','Stand Ende '+mj(k.bis)+': '+vz(x),vz(k.saldo));
+ if(k&&k.saldo!==undefined)h+=(k.monat!==undefined?zeile('Zeitsaldo '+MON[now.getMonth()],'',vz(k.monat)):'')+zeile('Zeitsaldo Gesamt','',vz(k.saldo));
  else if(!isNaN(x))h+=zeile('Zeitsaldo Gesamt','Stand nach Abrechnung '+mj(k.bis),vz(x));
  // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
  if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr<br>':'')+'Aktualisiert sich mit „Monat abschicken“','noch '+tg(u.rest));
