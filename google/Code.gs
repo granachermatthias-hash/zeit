@@ -125,12 +125,13 @@ function doPost(e) {
     // Zeitkonto-Stand fuer Minijob und Festangestellte (Stand nach Matthias' Kontrolle): wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
     var lohn = p[2] === 'Minijob' || p[2] === 'Festangestellt';
     if (lohn && p[3] && stand) out.konto = {std: p[3], bis: stand};
-    // Festangestellte mit Soll (Spalte I): Saldo laeuft mit jedem gespeicherten Tag nach dem Stand-Monat mit. Arbeit = Stunden minus Soll, Arbeitszeitausgleich = minus Soll, Urlaub und Krankheit neutral, leere Tage zaehlen nicht.
+    // Festangestellte mit Soll (Spalte I): monat = Plus/Minus des angezeigten Monats, laeuft mit jedem gespeicherten Tag mit; saldo (Gesamt) = Stand plus abgeschickte Monate danach, aendert sich also nur mit "Monat abschicken". Arbeit = Stunden minus Soll, Arbeitszeitausgleich = minus Soll, Urlaub und Krankheit neutral, leere Tage zaehlen nicht.
     // abkuerzung: ein Soll fuer alle Tage; aendert sich der Vertrag, erst Stand (D/E) bis dahin nachtragen, dann das Soll aendern.
+    var ab = {}; zeilen(A).forEach(function (r) { if (r[0] === k) ab[r[2]] = 1; }); // abgeschickte Monate dieser Person
     if (out.konto && p[2] === 'Festangestellt' && zahl(p[8]) > 0) {
       var sal = zahl(p[3]), mon = 0; mein.forEach(function (r) {
         var a = r[9] || 'Arbeit', soll = sollFrei(r[2]) ? 0 : zahl(p[8]), v = a === 'Arbeit' ? stunden(r, R(r[2])) - soll : a === 'Arbeitszeitausgleich' ? -soll : 0;
-        if (r[2].slice(0, 7) > stand) sal += v;
+        if (r[2].slice(0, 7) > stand && ab[r[2].slice(0, 7)]) sal += v;
         if (r[2].slice(0, 7) === ym) mon += v;
       });
       out.konto.saldo = Math.round(sal * 100) / 100;
@@ -138,7 +139,7 @@ function doPost(e) {
     }
     // Urlaub: zaehlt erst, wenn der Monat abgeschickt ist
     if (lohn && !isNaN(zahl(p[7]))) {
-      var ab = {}, weg = 0; zeilen(A).forEach(function (r) { if (r[0] === k) ab[r[2]] = 1; });
+      var weg = 0;
       mein.forEach(function (r) { var m = r[2].slice(0, 7); if (r[9] === 'Urlaub' && m > stand && ab[m] && !/-12-(24|31)$/.test(r[2])) weg++; });
       out.urlaub = {jahr: p[6] || '', rest: zahl(p[7]) - weg};
     }
