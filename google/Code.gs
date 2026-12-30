@@ -25,10 +25,11 @@ function netto(x, R) {
   }
   return Math.min(p, deckel);
 }
-// Pause in Min., die bestaetigt werden muss: die vorgeschriebene oder, falls hoeher, die abgezogene; 0 = keine. Dieselbe Funktion steht in index.html.
+// Pause in Min., die bestaetigt werden muss (0 = keine): Pause der Stufe, die fuer den Tag gilt, auch wenn der Abzug genau auf der Grenze endet. Dieselbe Rechnung steht in index.html (stufe).
 function pauseMin(x, R) {
-  var n = netto(x, R), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60, st = R.stufen.filter(function (s) { return n > s[0]; })[0];
-  return Math.max(Math.round((anw - n) * 60), st ? st[1] : 0);
+  var p = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60, luecke = x.b2 ? min(x.b2) - min(x.e) : 0;
+  var st = R.stufen.filter(function (s, i) { return p - Math.max(0, (R.stufen[i + 1] || [0, 0])[1] - luecke) / 60 > s[0]; })[0];
+  return st ? st[1] : 0;
 }
 function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function zahl(t) { return parseFloat(String(t).replace(',', '.')); }

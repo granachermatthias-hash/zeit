@@ -102,8 +102,9 @@ function regeln(jung){return jung?{stufen:[[6,60],[4.5,30]],max:8,ruhe:12}:{stuf
 function netto(x,R){const p=anw(x), luecke=x.b2?min(x.b2)-min(x.e):0;let deckel=Infinity;
  for(const[grenze,pause]of R.stufen){const w=Math.min(p-Math.max(0,pause-luecke)/60,deckel);if(w>grenze)return w;deckel=grenze}
  return Math.min(p,deckel)}
-// Pause in Min., die bestätigt werden muss: die vorgeschriebene oder, falls höher, die abgezogene; 0 = keine. Dieselbe Funktion steht in Code.gs.
-function pauseMin(x,R){const n=netto(x,R),st=R.stufen.find(s=>n>s[0]);return Math.max(Math.round((anw(x)-n)*60),st?st[1]:0)}
+// Stufe [über Std., Pause Min.], die für den Tag gilt: Arbeitszeit mit der Pause der nächstkleineren Stufe liegt über der Grenze. So gilt sie auch, wenn der Abzug genau auf der Grenze endet. Dieselbe Funktion steht in Code.gs.
+function stufe(x,R){const p=anw(x),luecke=x.b2?min(x.b2)-min(x.e):0;return R.stufen.find((s,i)=>p-Math.max(0,(R.stufen[i+1]||[0,0])[1]-luecke)/60>s[0])}
+const pauseMin=(x,R)=>(stufe(x,R)||[0,0])[1]; // Pause in Min., die bestätigt werden muss, 0 = keine
 const std=(b,e)=>(min(e)-min(b))/60, anw=e=>std(e.b,e.e)+(e.b2?std(e.b2,e.e2):0), arbeit=e=>e&&(e.art||'Arbeit')==='Arbeit'&&e.b;
 const RG=d=>regeln(S.vollj&&d<S.vollj), dauer=(e,d)=>arbeit(e)?netto(e,RG(d)):0, neben=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
 const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
@@ -181,7 +182,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  const pruef=()=>{const y=lies(),kn=$('sp'),pm=y&&y.b?Math.max(...ziel.map(d=>pauseMin(y,RG(d)))):0;
   if(pm!==pMin){$('pj').checked=false;pMin=pm}
   $('pz').hidden=!pm;
-  $('pt').textContent=(pm<30?'Ich habe '+pm+' Min. Pause gemacht':'Ich habe die gesetzlich vorgeschriebenen '+pm+' Min. Pause gemacht')+(ziel.length>1?', an jedem dieser Tage.':'.');
+  $('pt').textContent='Ich habe die gesetzlich vorgeschriebenen '+pm+' Min. Pause gemacht'+(ziel.length>1?', an jedem dieser Tage.':'.');
   const x=pm&&!$('pj').checked?null:y;if(x&&pm)x.pause=true;kn.disabled=!x;kn.style.opacity=x?1:.45;return x};
  const lies=()=>{const art=$('fa').value,m=$('msg'),f=t=>{m.innerHTML=t;m.className='info err';return null};m.className='info';$('arb').hidden=art!=='Arbeit';
   if(art!=='Arbeit'){m.textContent=art+': Für '+(ziel.length>1?'diese Tage werden':'diesen Tag werden')+' keine Uhrzeiten eingetragen.';return{art,b:'',e:'',t:''}}
@@ -198,9 +199,9 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
    if(n>R.max)return f(`<b>So lässt sich das nicht speichern.</b> Das wären ${fmt(n)} Arbeitszeit${n<anw(x)?' (Pause schon abgezogen)':''}. Mehr als ${R.max} Stunden am Tag erlaubt das Gesetz nicht.`);
    if(arbeit(v)&&zuKurz(v,neben(d,-1),x,d,R.ruhe)===null)return null;
    if(arbeit(fo)&&zuKurz(x,d,fo,neben(d,1),RG(neben(d,1)).ruhe)===null)return null}
-  const R=RG(ziel[0]),n=netto(x,R),ab=Math.round((anw(x)-n)*60),gr=(R.stufen.find(s=>n>s[0])||R.stufen[R.stufen.length-1])[0];
-  m.innerHTML='Das sind <b>'+fmt(n)+'</b>'+(ziel.length>1?' je Tag, zusammen <b>'+fmt(ges)+'</b>':'')
-   +(ab?`<br><b>${ab} Minuten Pause wurden abgezogen.</b> Das Gesetz schreibt bei mehr als ${String(gr).replace('.',',')} Stunden Arbeit eine Pause vor.`:'');
+  const jung=[...ziel].sort()[0],R=RG(jung),n=netto(x,R),ab=Math.round((anw(x)-n)*60),st=stufe(x,R),kurz=h=>fmt(h).replace(',0 ',' ').replace(' ','\u00a0'),je=ziel.length>1?' je Tag':'';
+  m.innerHTML='Arbeitszeit: <b>'+kurz(n)+'</b>'+je+(ab?` (${ab}\u00a0Min. Pause${je} abgezogen)`:'')+(je?', zusammen <b>'+kurz(ges)+'</b>':'')
+   +(st?`<br>Pflicht nach ${S.vollj&&jung<S.vollj?'§\u00a011 JArbSchG':'§\u00a04 ArbZG'}: ${st[1]}\u00a0Min. Pause ab mehr als ${String(st[0]).replace('.',',')}\u00a0Std. Arbeit.`:'');
   return x};
  M.querySelectorAll('.zeit select').forEach(el=>el.onchange=pruef);$('fa').onchange=pruef;$('pj').onchange=pruef;pruef();
  $('mehr').onclick=()=>{const z=$('zw');z.hidden=!z.hidden;$('mehr').textContent=z.hidden?'Zweite Arbeitszeit am selben Tag hinzufügen':'Zweite Arbeitszeit entfernen';pruef()};
