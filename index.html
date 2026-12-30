@@ -149,7 +149,7 @@ function konto(p){if(vor>0)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,
  if(k&&k.saldo!==undefined)h+=(k.monat!==undefined?zeile('Zeitsaldo '+MON[now.getMonth()],'',vz(k.monat)):'')+zeile('Zeitsaldo Gesamt','Stand Ende '+mj(k.bis)+': '+vz(x),vz(k.saldo));
  else if(!isNaN(x))h+=zeile('Zeitsaldo Gesamt','Stand nach Abrechnung '+mj(k.bis),vz(x));
  // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
- if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr<br>':'')+'Aktualisiert sich mit Abschicken am Monatsende','noch '+tg(u.rest));
+ if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr<br>':'')+'Aktualisiert sich mit „Monat abschicken“','noch '+tg(u.rest));
  if(s)h+=zeile('Noch zu leisten','laut deinen Einträgen',fmt(Math.max(0,s.offen)))+zeile('Vom Museum bestätigt','Stand nach '+mj(s.bis),'noch '+fmt(s.best));
  return h}
 // AGH: mehr als 30 Std. in einer Woche (Mo bis So) gibt nur einen Hinweis, gespeichert wird trotzdem
