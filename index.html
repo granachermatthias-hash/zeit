@@ -69,6 +69,7 @@ th:last-child,td:last-child{border-right:0;text-align:right}
 // abkuerzung: nur Vormonat, laufender und (wenn freigegeben) Folgemonat, ein Eintrag je Tag, Ruhezeit über den Monatswechsel prüft nur die Tabelle (Meldung dann allgemein), Übersicht für Matthias = die Tabelle selbst; PDF-Tagesnachweis und Erinnerungen folgen.
 const API='https://script.google.com/macros/s/AKfycbxFBdmfsJKBOBAx_oLMRmhzTN_IWKny0J1ZVsGyuPoi3ufkPYXvha42JYA9F1gzSqopDA/exec';
 const TAET=['Kasse und Aufsicht','Handwerkliches','Büro','Veranstaltung','Sonstige'];
+const FUER=['AGH','Sozialstunden'], BEIDE='AGH + Sozialstunden'; // wer beides macht, wählt je Arbeitszeit, wofür sie zählt
 const ARTEN=['Arbeit','Urlaub','Krankheit','Arbeitszeitausgleich'], KURZ={Urlaub:['ur','Urlaub'],Krankheit:['kr','krank'],Arbeitszeitausgleich:['az','Ausgl.']};
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'], MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const pad=n=>String(n).padStart(2,'0'), echt=new Date(), ymVon=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
@@ -83,14 +84,14 @@ let S={people:[{id:'ich',name:'',gruppe:''}],entries:{ich:{}},sent:{ich:{}}}, bu
 async function api(a,mehr){ if(busy)return false; busy=true;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({a,k:K,ym:YM},mehr))}), d=await r.json();
   if(!d.ok)return d.fehler||'fehler';
-  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.urlaub=d.urlaub||null;S.soz=d.soz||null;S.woche=d.woche||[];S.heute=d.heute||'9999';S.frei=!!d.frei;S.folge=!!d.folge;S.vollj=d.vollj||'';return true}
+  S.people[0].name=d.name;S.people[0].gruppe=d.art;S.entries.ich=d.eintraege||{};S.sent.ich=d.gesendet?{[YM]:d.gesendet}:{};S.konto=d.konto||null;S.urlaub=d.urlaub||null;S.soz=d.soz||null;S.woche=d.woche||[];S.agh=d.agh;S.heute=d.heute||'9999';S.frei=!!d.frei;S.folge=!!d.folge;S.vollj=d.vollj||'';return true}
  catch(e){return 'netz'} finally{busy=false}}
 async function vorStand(){ if(!HATVOR)return;
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'laden',k:K,ym:VYM})}), d=await r.json();
   if(d.ok){VOR={n:Object.keys(d.eintraege||{}).length,zu:d.gesendet};if(!vor&&view.seite==='monat')render()}}catch(e){}}
 async function wechsel(v){const M=$('main'), alt=vor;M.innerHTML='<div class="info" role="status">Lädt …</div>';setzeMonat(v);view.tage=[];const r=await api('laden');
  if(r!==true){setzeMonat(alt);await api('laden')} go('monat'); if(!vor)vorStand()}
-const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',pause:'Bitte erst die Pause bestätigen.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat wurde schon gesendet.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.',alter:'Dein Link ist noch nicht fertig eingerichtet. Bitte bei Matthias melden.'};
+const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',fuer:'Bitte AGH oder Sozialstunden wählen.',pause:'Bitte erst die Pause bestätigen.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat wurde schon gesendet.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.',alter:'Dein Link ist noch nicht fertig eingerichtet. Bitte bei Matthias melden.'};
 const melde=(m,f)=>{m.textContent=FEHLER[f]||'Das hat nicht geklappt. Bitte noch einmal versuchen.';m.className='info err'};
 let view={wer:'ich',seite:'monat',tag:null};
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -105,6 +106,8 @@ function netto(x,R){const p=anw(x), luecke=x.b2?min(x.b2)-min(x.e):0;let deckel=
 // Stufe [über Std., Pause Min.], die für den Tag gilt: Arbeitszeit mit der Pause der nächstkleineren Stufe liegt über der Grenze. So gilt sie auch, wenn der Abzug genau auf der Grenze endet. Dieselbe Funktion steht in Code.gs.
 function stufe(x,R){const p=anw(x),luecke=x.b2?min(x.b2)-min(x.e):0;return R.stufen.find((s,i)=>p-Math.max(0,(R.stufen[i+1]||[0,0])[1]-luecke)/60>s[0])}
 const pauseMin=(x,R)=>(stufe(x,R)||[0,0])[1]; // Pause in Min., die bestätigt werden muss, 0 = keine
+// Stunden der ersten und zweiten Arbeitszeit; der Pausenabzug geht von der längeren ab, bei gleicher Länge von der zweiten. Dieselbe Funktion steht in Code.gs.
+const teile=(x,R)=>{const a=std(x.b,x.e),b=x.b2?std(x.b2,x.e2):0,ab=a+b-netto(x,R);return a>b?[a-ab,b]:[a,b-ab]};
 const std=(b,e)=>(min(e)-min(b))/60, anw=e=>std(e.b,e.e)+(e.b2?std(e.b2,e.e2):0), arbeit=e=>e&&(e.art||'Arbeit')==='Arbeit'&&e.b;
 const RG=d=>regeln(S.vollj&&d<S.vollj), dauer=(e,d)=>arbeit(e)?netto(e,RG(d)):0, neben=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
 const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
@@ -153,22 +156,24 @@ function konto(p){if(vor>0)return'';let h='';const k=S.konto,u=S.urlaub,s=S.soz,
  else if(!isNaN(x))h+=zeile('Zeitsaldo Gesamt','Stand nach Abrechnung '+mj(k.bis),vz(x));
  // Urlaub zählt erst, wenn der Monat abgeschickt ist; Sozialstunden laufen mit jedem gespeicherten Tag herunter
  if(u)h+=zeile('Dein Urlaub',(u.jahr?tg(u.jahr)+' im Jahr<br>':'')+'Aktualisiert sich mit „Monat&nbsp;abschicken“','noch '+tg(u.rest));
- if(s)h+=zeile('Noch zu leisten','laut deinen Einträgen',fmt(Math.max(0,s.offen)))+zeile('Vom Museum bestätigt','Stand nach '+mj(s.bis),'noch '+fmt(s.best));
+ if(S.agh!==undefined)h+=zeile('AGH '+MON[now.getMonth()],'laut deinen Einträgen',fmt(S.agh));
+ if(s)h+=zeile(S.agh!==undefined?'Sozialstunden noch zu leisten':'Noch zu leisten','laut deinen Einträgen',fmt(Math.max(0,s.offen)))+zeile('Vom Museum bestätigt','Stand nach '+mj(s.bis),'noch '+fmt(s.best));
  return h}
 // AGH: mehr als 30 Std. in einer Woche (Mo bis So) gibt nur einen Hinweis, gespeichert wird trotzdem
-const woche=()=>(S.woche||[]).map(w=>`<div class="info err" role="alert">In der Woche ab ${dat(w.ab)} sind es <b>${fmt(w.std)}</b> Arbeitszeit. Bei AGH sind höchstens 30 Stunden pro Woche erlaubt. Bitte prüfen oder bei Matthias melden.</div>`).join('');
+const woche=()=>(S.woche||[]).map(w=>`<div class="info err" role="alert">In der Woche ab ${dat(w.ab)} sind es <b>${fmt(w.std)}</b> ${S.agh!==undefined?'AGH':'Arbeitszeit'}. Bei AGH sind höchstens 30 Stunden pro Woche erlaubt. Bitte prüfen oder bei Matthias melden.</div>`).join('');
 // Uhrzeit als zwei Auswahllisten (Stunde, nur Viertelstunden; alte krumme Minuten bleiben beim Ändern sichtbar) statt des Uhrzeitrads vom Handy
 const zeitFeld=(id,name,v)=>{const[h,m]=v?v.split(':'):['',''], ms=[...new Set(['00','15','30','45'].concat(m||[]))].sort();
  return `<fieldset><legend>${name}</legend><div class="zeit"><select class="f" id="${id}h" aria-label="${name} Stunde"><option value="">–</option>${[...Array(24)].map((_,i)=>`<option${pad(i)===h?' selected':''}>${pad(i)}</option>`).join('')}</select><span>:</span><select class="f" id="${id}m" aria-label="${name} Minute">${ms.map(x=>`<option${x===(m||'00')?' selected':''}>${x}</option>`).join('')}</select><span>Uhr</span></div></fieldset>`};
+const fuerFeld=(id,v)=>`<label for="${id}">Wofür?</label><select class="f fuer" id="${id}"><option value="">Bitte wählen</option>${FUER.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;
 const zeit=id=>$(id+'h').value?$(id+'h').value+':'+$(id+'m').value:'';
-function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]);
+function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'',e:'',t:TAET[0]}, ziel=alt?[view.tag]:(view.tage||[]), beide=p.gruppe===BEIDE;
  if(!ziel.length)return go('monat');
  M.innerHTML=`<form id="fm" novalidate><div class="kopf"><h2 style="margin:0">${ziel.length>1?ziel.length+' Tage':dat(ziel[0])+(FT[ziel[0]]?' · '+FT[ziel[0]]:'')}</h2>${alt?'<button type="button" class="muell" id="weg" aria-label="Eintrag löschen"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button>':''}</div>
  ${alt?`<div class="info err" id="frage" hidden role="alertdialog" aria-label="Eintrag löschen"><div>Eintrag vom ${dat(ziel[0])} löschen?</div><div class="two" style="margin-top:10px"><button type="button" class="pri" id="wegja">Löschen</button><button type="button" class="sec" id="wegnein">Abbrechen</button></div></div>`:''}
  ${ziel.length>1?`<p>${ziel.map(dat).join(' · ')}</p>`:''}
  <label for="fa">Was war an ${ziel.length>1?'diesen Tagen':'diesem Tag'}?</label><select class="f" id="fa">${ARTEN.map(a=>`<option${a===(e.art||'Arbeit')?' selected':''}>${a}</option>`).join('')}</select>
- <div id="arb"><div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>
- <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div></div>
+ <div id="arb"><div class="two"><div>${zeitFeld('fb','Beginn',e.b)}</div><div>${zeitFeld('fe','Ende',e.e)}</div></div>${beide?fuerFeld('ff',e.f):''}
+ <div id="zw" ${e.b2?'':'hidden'}><div class="two"><div>${zeitFeld('gb','Zweiter Beginn',e.b2)}</div><div>${zeitFeld('ge','Zweites Ende',e.e2)}</div></div>${beide?fuerFeld('gf',e.f2):''}</div>
  <p class="klein">Bitte auf Viertelstunden runden.</p>
  <button type="button" class="lnk" id="mehr" style="padding-left:0">${e.b2?'Zweite Arbeitszeit entfernen':'Zweite Arbeitszeit am selben Tag hinzufügen'}</button>
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select></div>
@@ -193,6 +198,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
    if(min(b2)<min(en))return f('Die zweite Arbeitszeit muss nach der ersten beginnen.');
    if(min(e2)<=min(b2))return f('Das zweite Ende muss nach dem zweiten Beginn liegen.')}
   const x={art,b,e:en,t:$('ft').value}; if(zwei){x.b2=b2;x.e2=e2}
+  if(beide){x.f=$('ff').value;x.f2=zwei?$('gf').value:'';if(!x.f||zwei&&!x.f2){m.textContent=FEHLER.fuer;return null}}
   const nach=d=>ziel.includes(d)?x:S.entries[p.id][d], ende=y=>y.e2||y.e, zuKurz=(a,d1,z,d2,h)=>1440-min(ende(a))+min(z.b)<h*60&&f(`<b>So lässt sich das nicht speichern.</b> Zwischen dem Arbeitsende am ${dat(d1)} (${ende(a)} Uhr) und dem Beginn am ${dat(d2)} (${z.b} Uhr) müssen mindestens ${h} Stunden Ruhezeit liegen. Das schreibt das Gesetz vor.`);
   let ges=0;
   for(const d of ziel){const R=RG(d),n=netto(x,R),v=nach(neben(d,-1)),fo=nach(neben(d,1));ges+=n;
@@ -201,9 +207,10 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
    if(arbeit(fo)&&zuKurz(x,d,fo,neben(d,1),RG(neben(d,1)).ruhe)===null)return null}
   const jung=[...ziel].sort()[0],R=RG(jung),n=netto(x,R),ab=Math.round((anw(x)-n)*60),st=stufe(x,R),kurz=h=>fmt(h).replace(',0 ',' ').replace(' ','\u00a0'),je=ziel.length>1?' je Tag':'';
   m.innerHTML='Arbeitszeit: <b>'+kurz(n)+'</b>'+je+(ab?` (${ab}\u00a0Min. Pause${je} abgezogen)`:'')+(je?', zusammen <b>'+kurz(ges)+'</b>':'')
+   +(beide?'<br>'+FUER.map((f,i)=>[f,teile(x,R).reduce((s,h,j)=>s+((j?x.f2:x.f)===f?h:0),0)]).filter(z=>z[1]).map(z=>z[0]+': '+kurz(z[1])).join(', ')+(je?je:''):'')
    +(st?`<br>Pflicht nach ${S.vollj&&jung<S.vollj?'§\u00a011 JArbSchG':'§\u00a04 ArbZG'}: ${st[1]}\u00a0Min. Pause ab mehr als ${String(st[0]).replace('.',',')}\u00a0Std. Arbeit.`:'');
   return x};
- M.querySelectorAll('.zeit select').forEach(el=>el.onchange=pruef);$('fa').onchange=pruef;$('pj').onchange=pruef;pruef();
+ M.querySelectorAll('.zeit select,.fuer').forEach(el=>el.onchange=pruef);$('fa').onchange=pruef;$('pj').onchange=pruef;pruef();
  $('mehr').onclick=()=>{const z=$('zw');z.hidden=!z.hidden;$('mehr').textContent=z.hidden?'Zweite Arbeitszeit am selben Tag hinzufügen':'Zweite Arbeitszeit entfernen';pruef()};
  $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('sp');kn.disabled=true;kn.textContent='Speichert …';
   const r=await api('speichern',Object.assign({tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b2:'',e2:''},x));if(r===true){view.tage=[];return go('monat')}

@@ -9,6 +9,7 @@
 // abkuerzung: kein Schutz gegen massenhaftes Ausprobieren von Schluesseln; nachruesten, falls die Adresse missbraucht wird.
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
 var ARTEN = ['Arbeit', 'Urlaub', 'Krankheit', 'Arbeitszeitausgleich'];
+var FUER = ['AGH', 'Sozialstunden'], BEIDE = 'AGH + Sozialstunden'; // BEIDE = Art in Personen fuer jemanden, der beides macht; Spalte D/E dann wie bei Sozialstunden
 var TZ = 'Europe/Berlin';
 var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig (ja oder ab TT.MM.JJJJ)', 'Jahresurlaub Tage', 'Resturlaub Tage', 'Soll Std. je Tag'];
 var AGH_WOCHE = 30; // AGH: hoechstens so viele Std. netto je Woche (Mo bis So); darueber nur Hinweis, keine Sperre
@@ -30,6 +31,11 @@ function pauseMin(x, R) {
   var p = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60, luecke = x.b2 ? min(x.b2) - min(x.e) : 0;
   var st = R.stufen.filter(function (s, i) { return p - Math.max(0, (R.stufen[i + 1] || [0, 0])[1] - luecke) / 60 > s[0]; })[0];
   return st ? st[1] : 0;
+}
+// Wer AGH und Sozialstunden macht (Art BEIDE), waehlt je Arbeitszeit, wofuer sie zaehlt. Der Pausenabzug geht von der laengeren Arbeitszeit ab, bei gleicher Laenge von der zweiten. Dieselbe Funktion steht in index.html.
+function teile(x, R) {
+  var a = (min(x.e) - min(x.b)) / 60, b = x.b2 ? (min(x.e2) - min(x.b2)) / 60 : 0, ab = a + b - netto(x, R);
+  return a > b ? [a - ab, b] : [a, b - ab];
 }
 function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function zahl(t) { return parseFloat(String(t).replace(',', '.')); }
@@ -85,7 +91,7 @@ function doPost(e) {
     var F = blatt('Freigabe', ['Monat', 'Freigegeben am']), j = new Date(), folge = Utilities.formatDate(new Date(j.getFullYear(), j.getMonth() + 1, 15), TZ, 'yyyy-MM');
     var freigabe = function (m) { return zeilen(F).some(function (r) { return r[0] === m; }); }, frei = freigabe(ym);
     if (!monatOk(ym) && !(ym === folge && frei && d.a !== 'absenden')) throw new Error('monat');
-    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2', 'Tagesart', 'Pause Min.', 'Stunden', 'Pause bestätigt']);
+    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2', 'Tagesart', 'Pause Min.', 'Stunden', 'Pause bestätigt', 'Wofür', 'Wofür 2', 'AGH Std.', 'Sozialstunden Std.']);
     var A = blatt('Abgesendet', ['Schlüssel', 'Name', 'Monat', 'Abgesendet am']);
     var zu = zeilen(A).filter(function (r) { return r[0] === k && r[2] === ym; })[0];
     var jetzt = Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'), heute = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
@@ -102,6 +108,8 @@ function doPost(e) {
         if (!zeitOk(x.b) || !zeitOk(x.e) || min(x.e) <= min(x.b) || TAET.indexOf(x.t) < 0) throw new Error('eingabe');
         if ((x.b2 || x.e2) && (!zeitOk(x.b2) || !zeitOk(x.e2) || min(x.b2) < min(x.e) || min(x.e2) <= min(x.b2))) throw new Error('eingabe');
       }
+      var fuer = p[2] === BEIDE && art === 'Arbeit' ? [String(d.f || ''), x.b2 ? String(d.f2 || '') : ''] : null;
+      if (fuer && (FUER.indexOf(fuer[0]) < 0 || (x.b2 && FUER.indexOf(fuer[1]) < 0))) throw new Error('fuer');
       d.tage.forEach(function (dat) { if (!datumOk(dat, ym)) throw new Error('eingabe'); if (dat > heute && !frei) throw new Error('zukunft'); });
       // Arbeitszeiten je Tag (Minuten ab Mitternacht) dieser Person, mit den neuen Tagen schon eingesetzt: fuer die Ruhezeit
       var zeiten = {};
@@ -115,9 +123,13 @@ function doPost(e) {
         if (n && 1440 - zeiten[dat][1] + n[0] < R(neben(dat, 1)).ruhe * 60) throw new Error('ruhe');
       });
       d.tage.forEach(function (dat) {
-        var z = zeileVon(dat), w = [k, p[1], dat, x.b, x.e, x.t, jetzt, x.b2, x.e2, art, '', '', ''];
+        var z = zeileVon(dat), w = [k, p[1], dat, x.b, x.e, x.t, jetzt, x.b2, x.e2, art, '', '', '', '', '', '', ''];
         if (art === 'Arbeit') { var h = netto(x, R(dat)), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60; w[10] = String(Math.round((anw - h) * 60)); w[11] = h.toFixed(2).replace('.', ','); var pm = pauseMin(x, R(dat)); if (pm) w[12] = 'ja, ' + pm + ' Min.'; }
-        if (z) E.getRange(z, 1, 1, 13).setValues([w]); else { E.appendRow(w); alle.push(w); }
+        if (fuer) {
+          var te = teile(x, R(dat)); w[13] = fuer[0]; w[14] = fuer[1];
+          FUER.forEach(function (f, i) { w[15 + i] = ((fuer[0] === f ? te[0] : 0) + (fuer[1] === f ? te[1] : 0)).toFixed(2).replace('.', ','); });
+        }
+        if (z) E.getRange(z, 1, 1, w.length).setValues([w]); else { E.appendRow(w); alle.push(w); }
       });
     } else if (d.a === 'loeschen') {
       if (!datumOk(String(d.datum), ym)) throw new Error('eingabe');
@@ -127,7 +139,7 @@ function doPost(e) {
     } else if (d.a !== 'laden') throw new Error('eingabe');
 
     var ein = {}, mein = zeilen(E).filter(function (r) { return r[0] === k; }), stand = /^\d{4}-\d{2}$/.test(p[4] || '') ? p[4] : '';
-    mein.forEach(function (r) { if (r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5], art: r[9] || 'Arbeit'}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } ein[r[2]] = x; } });
+    mein.forEach(function (r) { if (r[2].slice(0, 7) === ym) { var x = {b: r[3], e: r[4], t: r[5], art: r[9] || 'Arbeit'}; if (r[7]) { x.b2 = r[7]; x.e2 = r[8]; } if (r[13]) { x.f = r[13]; x.f2 = r[14] || ''; } ein[r[2]] = x; } });
     out = {ok: true, name: p[1], art: p[2], eintraege: ein, gesendet: zu ? zu[3] : null, heute: heute, frei: frei, folge: freigabe(folge), vollj: vollj || null};
     // Zeitkonto-Stand fuer Minijob und Festangestellte (Stand nach Matthias' Kontrolle): wird von Hand aus dem Zeitkonto uebertragen (Spalte D Stunden, E Monat JJJJ-MM), das Skript liest nur
     var lohn = p[2] === 'Minijob' || p[2] === 'Festangestellt';
@@ -150,13 +162,16 @@ function doPost(e) {
       mein.forEach(function (r) { var m = r[2].slice(0, 7); if (r[9] === 'Urlaub' && m > stand && ab[m] && !/-12-(24|31)$/.test(r[2])) weg++; });
       out.urlaub = {jahr: p[6] || '', rest: zahl(p[7]) - weg};
     }
+    // Stunden einer Zeile fuer AGH oder Sozialstunden; bei BEIDE aus den eigenen Spalten, alte Zeilen ohne Auswahl zaehlen als Sozialstunden
+    var anteil = function (r, f) { return p[2] !== BEIDE ? stunden(r, R(r[2])) : r[13] ? zahl(r[15 + FUER.indexOf(f)]) : f === 'AGH' ? 0 : stunden(r, R(r[2])); };
     // Sozialstunden: Kontingent laeuft mit jedem gespeicherten Tag herunter; "best" ist der von Matthias bestaetigte Rest
-    if (p[2] === 'Sozialstunden' && stand && !isNaN(zahl(p[3]))) {
-      var neu = 0; mein.forEach(function (r) { if (r[2].slice(0, 7) > stand) neu += stunden(r, R(r[2])); });
+    if ((p[2] === 'Sozialstunden' || p[2] === BEIDE) && stand && !isNaN(zahl(p[3]))) {
+      var neu = 0; mein.forEach(function (r) { if (r[2].slice(0, 7) > stand) neu += anteil(r, 'Sozialstunden'); });
       out.soz = {best: zahl(p[3]), bis: stand, offen: zahl(p[3]) - neu};
     }
-    if (p[2] === 'AGH') {
-      var wo = {}; mein.forEach(function (r) { var m = montag(r[2]); wo[m] = (wo[m] || 0) + stunden(r, R(r[2])); });
+    if (p[2] === BEIDE) { out.agh = 0; mein.forEach(function (r) { if (r[2].slice(0, 7) === ym) out.agh += anteil(r, 'AGH'); }); }
+    if (p[2] === 'AGH' || p[2] === BEIDE) {
+      var wo = {}; mein.forEach(function (r) { var m = montag(r[2]); wo[m] = (wo[m] || 0) + anteil(r, 'AGH'); });
       out.woche = Object.keys(wo).sort().filter(function (m) { return wo[m] > AGH_WOCHE && (m.slice(0, 7) === ym || neben(m, 6).slice(0, 7) === ym); }).map(function (m) { return {ab: m, std: wo[m]}; });
     }
   } catch (err) { out.fehler = String(err.message); }
