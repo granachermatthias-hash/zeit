@@ -4,13 +4,13 @@
 // Spalte D je nach Art: Minijob/Festangestellt = Zeitkonto-Stand, Sozialstunden = bestaetigte Reststunden. D, E und H traegt Matthias' Assistent nach der Monatskontrolle von Hand ein, das Skript liest sie nur.
 // Resturlaub (H) = verfuegbare Tage nach dem Monat in E; Urlaubstage spaeterer, abgeschickter Monate zieht das Skript ab. 24.12. und 31.12. kosten keinen Urlaub.
 // Monat wieder freigeben = Zeile in "Abgesendet" loeschen. Kuenftige Tage eines Monats eintragbar machen = Zeile mit dem Monat (JJJJ-MM) in "Freigabe".
-// Jugendliche: in "volljaehrig ab" das Datum des 18. Geburtstags (TT.MM.JJJJ); bis dahin gelten die Jugendregeln.
+// Volljaehrig (Spalte F) ist PFLICHT: "ja" oder bei Jugendlichen das Datum des 18. Geburtstags (TT.MM.JJJJ); bis dahin gelten die Jugendregeln. Ohne Angabe geht der Link nicht, damit es bei keiner Neuanlage vergessen wird.
 // Einmalig im Editor ausfuehren nach Aenderungen an den Spalten ist NICHT noetig: blatt() traegt neue Spalten selbst nach.
 // abkuerzung: kein Schutz gegen massenhaftes Ausprobieren von Schluesseln; nachruesten, falls die Adresse missbraucht wird.
 var TAET = ['Kasse und Aufsicht', 'Handwerkliches', 'Büro', 'Veranstaltung', 'Sonstige'];
 var ARTEN = ['Arbeit', 'Urlaub', 'Krankheit', 'Arbeitszeitausgleich'];
 var TZ = 'Europe/Berlin';
-var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig ab', 'Jahresurlaub Tage', 'Resturlaub Tage', 'Soll Std. je Tag'];
+var KOPF_P = ['Schlüssel', 'Name', 'Art', 'Zeitkonto Std.', 'Stand nach Monat', 'volljährig (ja oder ab TT.MM.JJJJ)', 'Jahresurlaub Tage', 'Resturlaub Tage', 'Soll Std. je Tag'];
 var AGH_WOCHE = 30; // AGH: hoechstens so viele Std. netto je Woche (Mo bis So); darueber nur Hinweis, keine Sperre
 // Gesetzliche Grenzen: stufen = [Arbeitszeit ueber Std., Pause Min.], max = Std. Arbeit am Tag, ruhe = Std. zwischen zwei Arbeitstagen.
 // Erwachsene: ArbZG Paragraf 3, 4, 5. Jugendliche: JArbSchG Paragraf 8, 11, 13. Dieselben zwei Funktionen stehen in index.html.
@@ -74,6 +74,7 @@ function doPost(e) {
     var P = blatt('Personen', KOPF_P);
     var p = zeilen(P).filter(function (r) { return r[0] === k; })[0];
     if (!p) throw new Error('link');
+    if (!/^ja$/i.test((p[5] || '').trim()) && !iso(p[5])) throw new Error('alter');
     // Folgemonat: ansehen und eintragen, sobald er im Blatt Freigabe steht; abschicken erst, wenn er laeuft
     var F = blatt('Freigabe', ['Monat', 'Freigegeben am']), j = new Date(), folge = Utilities.formatDate(new Date(j.getFullYear(), j.getMonth() + 1, 15), TZ, 'yyyy-MM');
     var freigabe = function (m) { return zeilen(F).some(function (r) { return r[0] === m; }); }, frei = freigabe(ym);
@@ -156,5 +157,5 @@ function doGet() { return ContentService.createTextOutput('bereit'); }
 // Einmalig im Editor ausfuehren: legt drei erfundene Personen an (nur fuer das Muster).
 function musterPersonen() {
   var P = blatt('Personen', KOPF_P);
-  if (P.getLastRow() < 2) [['k7m2', 'Max Mustermann', 'Minijob'], ['r4t9', 'Erika Beispiel', 'AGH'], ['w3x8', 'Jonas Probe', 'Sozialstunden']].forEach(function (r) { P.appendRow(r); });
+  if (P.getLastRow() < 2) [['k7m2', 'Max Mustermann', 'Minijob', '', '', 'ja'], ['r4t9', 'Erika Beispiel', 'AGH', '', '', 'ja'], ['w3x8', 'Jonas Probe', 'Sozialstunden', '', '', 'ja']].forEach(function (r) { P.appendRow(r); });
 }
