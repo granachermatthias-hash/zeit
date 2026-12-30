@@ -32,10 +32,11 @@ function pauseMin(x, R) {
   var st = R.stufen.filter(function (s, i) { return p - Math.max(0, (R.stufen[i + 1] || [0, 0])[1] - luecke) / 60 > s[0]; })[0];
   return st ? st[1] : 0;
 }
-// Wer AGH und Sozialstunden macht (Art BEIDE), waehlt je Arbeitszeit, wofuer sie zaehlt. Der Pausenabzug geht von der laengeren Arbeitszeit ab, bei gleicher Laenge von der zweiten. Dieselbe Funktion steht in index.html.
-function teile(x, R) {
+// Wer AGH und Sozialstunden macht (Art BEIDE), waehlt je Arbeitszeit, wofuer sie zaehlt. Fehlende Pause geht von AGH ab (Matthias 30.12.2026), nur wenn dort nichts mehr uebrig ist, von den Sozialstunden. Dieselbe Funktion steht in index.html.
+function teile(x, R, f, f2) {
   var a = (min(x.e) - min(x.b)) / 60, b = x.b2 ? (min(x.e2) - min(x.b2)) / 60 : 0, ab = a + b - netto(x, R);
-  return a > b ? [a - ab, b] : [a, b - ab];
+  var i = (f === 'AGH') !== (f2 === 'AGH') ? (f === 'AGH' ? 0 : 1) : a > b ? 0 : 1, v = [a, b], n = Math.min(ab, v[i]);
+  v[i] -= n; v[1 - i] -= ab - n; return v;
 }
 function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function zahl(t) { return parseFloat(String(t).replace(',', '.')); }
@@ -126,7 +127,7 @@ function doPost(e) {
         var z = zeileVon(dat), w = [k, p[1], dat, x.b, x.e, x.t, jetzt, x.b2, x.e2, art, '', '', '', '', '', '', ''];
         if (art === 'Arbeit') { var h = netto(x, R(dat)), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60; w[10] = String(Math.round((anw - h) * 60)); w[11] = h.toFixed(2).replace('.', ','); var pm = pauseMin(x, R(dat)); if (pm) w[12] = 'ja, ' + pm + ' Min.'; }
         if (fuer) {
-          var te = teile(x, R(dat)); w[13] = fuer[0]; w[14] = fuer[1];
+          var te = teile(x, R(dat), fuer[0], fuer[1]); w[13] = fuer[0]; w[14] = fuer[1];
           FUER.forEach(function (f, i) { w[15 + i] = ((fuer[0] === f ? te[0] : 0) + (fuer[1] === f ? te[1] : 0)).toFixed(2).replace('.', ','); });
         }
         if (z) E.getRange(z, 1, 1, w.length).setValues([w]); else { E.appendRow(w); alle.push(w); }

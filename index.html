@@ -106,8 +106,8 @@ function netto(x,R){const p=anw(x), luecke=x.b2?min(x.b2)-min(x.e):0;let deckel=
 // Stufe [über Std., Pause Min.], die für den Tag gilt: Arbeitszeit mit der Pause der nächstkleineren Stufe liegt über der Grenze. So gilt sie auch, wenn der Abzug genau auf der Grenze endet. Dieselbe Funktion steht in Code.gs.
 function stufe(x,R){const p=anw(x),luecke=x.b2?min(x.b2)-min(x.e):0;return R.stufen.find((s,i)=>p-Math.max(0,(R.stufen[i+1]||[0,0])[1]-luecke)/60>s[0])}
 const pauseMin=(x,R)=>(stufe(x,R)||[0,0])[1]; // Pause in Min., die bestätigt werden muss, 0 = keine
-// Stunden der ersten und zweiten Arbeitszeit; der Pausenabzug geht von der längeren ab, bei gleicher Länge von der zweiten. Dieselbe Funktion steht in Code.gs.
-const teile=(x,R)=>{const a=std(x.b,x.e),b=x.b2?std(x.b2,x.e2):0,ab=a+b-netto(x,R);return a>b?[a-ab,b]:[a,b-ab]};
+// Stunden der ersten und zweiten Arbeitszeit; fehlende Pause geht von AGH ab, nur wenn dort nichts mehr übrig ist, von den Sozialstunden. Dieselbe Funktion steht in Code.gs.
+const teile=(x,R)=>{const a=std(x.b,x.e),b=x.b2?std(x.b2,x.e2):0,ab=a+b-netto(x,R);const i=(x.f==='AGH')!==(x.f2==='AGH')?(x.f==='AGH'?0:1):a>b?0:1,v=[a,b],n=Math.min(ab,v[i]);v[i]-=n;v[1-i]-=ab-n;return v};
 const std=(b,e)=>(min(e)-min(b))/60, anw=e=>std(e.b,e.e)+(e.b2?std(e.b2,e.e2):0), arbeit=e=>e&&(e.art||'Arbeit')==='Arbeit'&&e.b;
 const RG=d=>regeln(S.vollj&&d<S.vollj), dauer=(e,d)=>arbeit(e)?netto(e,RG(d)):0, neben=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
 const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
