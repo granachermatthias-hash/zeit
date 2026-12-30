@@ -25,6 +25,11 @@ function netto(x, R) {
   }
   return Math.min(p, deckel);
 }
+// Pause in Min., die bestaetigt werden muss: die vorgeschriebene oder, falls hoeher, die abgezogene; 0 = keine. Dieselbe Funktion steht in index.html.
+function pauseMin(x, R) {
+  var n = netto(x, R), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60, st = R.stufen.filter(function (s) { return n > s[0]; })[0];
+  return Math.max(Math.round((anw - n) * 60), st ? st[1] : 0);
+}
 function neben(dat, n) { var x = new Date(dat + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function zahl(t) { return parseFloat(String(t).replace(',', '.')); }
 // Stunden einer Zeile aus "Eintraege": gespeicherter Wert, bei alten Zeilen ohne Wert aus den Uhrzeiten
@@ -79,7 +84,7 @@ function doPost(e) {
     var F = blatt('Freigabe', ['Monat', 'Freigegeben am']), j = new Date(), folge = Utilities.formatDate(new Date(j.getFullYear(), j.getMonth() + 1, 15), TZ, 'yyyy-MM');
     var freigabe = function (m) { return zeilen(F).some(function (r) { return r[0] === m; }); }, frei = freigabe(ym);
     if (!monatOk(ym) && !(ym === folge && frei && d.a !== 'absenden')) throw new Error('monat');
-    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2', 'Tagesart', 'Pause Min.', 'Stunden']);
+    var E = blatt('Einträge', ['Schlüssel', 'Name', 'Datum', 'Beginn', 'Ende', 'Tätigkeit', 'Geändert', 'Beginn 2', 'Ende 2', 'Tagesart', 'Pause Min.', 'Stunden', 'Pause bestätigt']);
     var A = blatt('Abgesendet', ['Schlüssel', 'Name', 'Monat', 'Abgesendet am']);
     var zu = zeilen(A).filter(function (r) { return r[0] === k && r[2] === ym; })[0];
     var jetzt = Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm'), heute = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
@@ -104,13 +109,14 @@ function doPost(e) {
       if (art === 'Arbeit') d.tage.forEach(function (dat) {
         var G = R(dat), v = zeiten[neben(dat, -1)], n = zeiten[neben(dat, 1)];
         if (netto(x, G) > G.max) throw new Error('max');
+        if (pauseMin(x, G) && d.pause !== true) throw new Error('pause');
         if (v && 1440 - v[1] + zeiten[dat][0] < G.ruhe * 60) throw new Error('ruhe');
         if (n && 1440 - zeiten[dat][1] + n[0] < R(neben(dat, 1)).ruhe * 60) throw new Error('ruhe');
       });
       d.tage.forEach(function (dat) {
-        var z = zeileVon(dat), w = [k, p[1], dat, x.b, x.e, x.t, jetzt, x.b2, x.e2, art, '', ''];
-        if (art === 'Arbeit') { var h = netto(x, R(dat)), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60; w[10] = String(Math.round((anw - h) * 60)); w[11] = h.toFixed(2).replace('.', ','); }
-        if (z) E.getRange(z, 1, 1, 12).setValues([w]); else { E.appendRow(w); alle.push(w); }
+        var z = zeileVon(dat), w = [k, p[1], dat, x.b, x.e, x.t, jetzt, x.b2, x.e2, art, '', '', ''];
+        if (art === 'Arbeit') { var h = netto(x, R(dat)), anw = (min(x.e) - min(x.b) + (x.b2 ? min(x.e2) - min(x.b2) : 0)) / 60; w[10] = String(Math.round((anw - h) * 60)); w[11] = h.toFixed(2).replace('.', ','); var pm = pauseMin(x, R(dat)); if (pm) w[12] = 'ja, ' + pm + ' Min.'; }
+        if (z) E.getRange(z, 1, 1, 13).setValues([w]); else { E.appendRow(w); alle.push(w); }
       });
     } else if (d.a === 'loeschen') {
       if (!datumOk(String(d.datum), ym)) throw new Error('eingabe');

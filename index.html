@@ -90,7 +90,7 @@ async function vorStand(){ if(!HATVOR)return;
   if(d.ok){VOR={n:Object.keys(d.eintraege||{}).length,zu:d.gesendet};if(!vor&&view.seite==='monat')render()}}catch(e){}}
 async function wechsel(v){const M=$('main'), alt=vor;M.innerHTML='<div class="info" role="status">Lädt …</div>';setzeMonat(v);view.tage=[];const r=await api('laden');
  if(r!==true){setzeMonat(alt);await api('laden')} go('monat'); if(!vor)vorStand()}
-const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat wurde schon gesendet.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.',alter:'Dein Link ist noch nicht fertig eingerichtet. Bitte bei Matthias melden.'};
+const FEHLER={netz:'Keine Verbindung. Bitte Internet prüfen und noch einmal versuchen.',max:'Das ist mehr Arbeitszeit am Tag, als das Gesetz erlaubt. Bitte die Zeiten prüfen.',ruhe:'Zwischen dem Arbeitsende und dem nächsten Arbeitsbeginn liegt zu wenig Ruhezeit (auch der Tag davor und danach zählt). Das erlaubt das Gesetz nicht.',pause:'Bitte erst die Pause bestätigen.',zukunft:'Künftige Tage kannst du erst eintragen, wenn der Monatsabschluss ansteht.',gesperrt:'Der Monat wurde schon gesendet.',eingabe:'Die Angaben konnten nicht gespeichert werden. Bitte prüfen.',monat:'Dieser Monat kann nicht mehr bearbeitet werden.',link:'Dieser Link ist nicht gültig. Bitte bei Matthias melden.',alter:'Dein Link ist noch nicht fertig eingerichtet. Bitte bei Matthias melden.'};
 const melde=(m,f)=>{m.textContent=FEHLER[f]||'Das hat nicht geklappt. Bitte noch einmal versuchen.';m.className='info err'};
 let view={wer:'ich',seite:'monat',tag:null};
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -102,6 +102,8 @@ function regeln(jung){return jung?{stufen:[[6,60],[4.5,30]],max:8,ruhe:12}:{stuf
 function netto(x,R){const p=anw(x), luecke=x.b2?min(x.b2)-min(x.e):0;let deckel=Infinity;
  for(const[grenze,pause]of R.stufen){const w=Math.min(p-Math.max(0,pause-luecke)/60,deckel);if(w>grenze)return w;deckel=grenze}
  return Math.min(p,deckel)}
+// Pause in Min., die bestätigt werden muss: die vorgeschriebene oder, falls höher, die abgezogene; 0 = keine. Dieselbe Funktion steht in Code.gs.
+function pauseMin(x,R){const n=netto(x,R),st=R.stufen.find(s=>n>s[0]);return Math.max(Math.round((anw(x)-n)*60),st?st[1]:0)}
 const std=(b,e)=>(min(e)-min(b))/60, anw=e=>std(e.b,e.e)+(e.b2?std(e.b2,e.e2):0), arbeit=e=>e&&(e.art||'Arbeit')==='Arbeit'&&e.b;
 const RG=d=>regeln(S.vollj&&d<S.vollj), dauer=(e,d)=>arbeit(e)?netto(e,RG(d)):0, neben=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}, fmt=h=>h.toFixed(2).replace('.',',').replace(/0$/,'')+' Std.';
 const dat=d=>{const x=new Date(d+'T12:00');return WT[x.getDay()]+', '+pad(x.getDate())+'.'+pad(x.getMonth()+1)+'.'};
@@ -170,10 +172,17 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
  <button type="button" class="lnk" id="mehr" style="padding-left:0">${e.b2?'Zweite Arbeitszeit entfernen':'Zweite Arbeitszeit am selben Tag hinzufügen'}</button>
  <label for="ft">Tätigkeit</label><select class="f" id="ft">${TAET.map(t=>`<option${t===e.t?' selected':''}>${t}</option>`).join('')}</select></div>
  <div class="info" id="msg" role="status">Bitte Beginn und Ende wählen.</div>
+ <label class="chk" id="pz" hidden><input type="checkbox" id="pj"><span id="pt"></span></label>
  <button class="pri" id="sp">${ziel.length>1?'Für alle '+ziel.length+' Tage speichern':'Speichern'}</button></form>
  <button class="lnk" id="zur">Abbrechen</button>`;
  // Prüft die ganze Eingabe. Speichern lässt sich nur drücken, wenn alles erlaubt ist; sonst steht der Grund im Hinweis.
- const pruef=()=>{const x=lies(),kn=$('sp');kn.disabled=!x;kn.style.opacity=x?1:.45;return x};
+ // Ist eine Pause nötig, muss sie bestätigt werden; ändert sich ihre Länge, ist das Häkchen wieder weg.
+ let pMin=0;
+ const pruef=()=>{const y=lies(),kn=$('sp'),pm=y&&y.b?Math.max(...ziel.map(d=>pauseMin(y,RG(d)))):0;
+  if(pm!==pMin){$('pj').checked=false;pMin=pm}
+  $('pz').hidden=!pm;
+  $('pt').textContent=(pm<30?'Ich habe '+pm+' Min. Pause gemacht':'Ich habe die gesetzlich vorgeschriebenen '+pm+' Min. Pause gemacht')+(ziel.length>1?', an jedem dieser Tage.':'.');
+  const x=pm&&!$('pj').checked?null:y;if(x&&pm)x.pause=true;kn.disabled=!x;kn.style.opacity=x?1:.45;return x};
  const lies=()=>{const art=$('fa').value,m=$('msg'),f=t=>{m.innerHTML=t;m.className='info err';return null};m.className='info';$('arb').hidden=art!=='Arbeit';
   if(art!=='Arbeit'){m.textContent=art+': Für '+(ziel.length>1?'diese Tage werden':'diesen Tag werden')+' keine Uhrzeiten eingetragen.';return{art,b:'',e:'',t:''}}
   const b=zeit('fb'),en=zeit('fe'),zwei=!$('zw').hidden,b2=zwei?zeit('gb'):'',e2=zwei?zeit('ge'):'';
@@ -193,7 +202,7 @@ function tagForm(M,p){const alt=view.tag&&S.entries[p.id][view.tag], e=alt||{b:'
   m.innerHTML='Das sind <b>'+fmt(n)+'</b>'+(ziel.length>1?' je Tag, zusammen <b>'+fmt(ges)+'</b>':'')
    +(ab?`<br><b>${ab} Minuten Pause wurden abgezogen.</b> Das Gesetz schreibt bei mehr als ${String(gr).replace('.',',')} Stunden Arbeit eine Pause vor.`:'');
   return x};
- M.querySelectorAll('.zeit select').forEach(el=>el.onchange=pruef);$('fa').onchange=pruef;pruef();
+ M.querySelectorAll('.zeit select').forEach(el=>el.onchange=pruef);$('fa').onchange=pruef;$('pj').onchange=pruef;pruef();
  $('mehr').onclick=()=>{const z=$('zw');z.hidden=!z.hidden;$('mehr').textContent=z.hidden?'Zweite Arbeitszeit am selben Tag hinzufügen':'Zweite Arbeitszeit entfernen';pruef()};
  $('fm').onsubmit=async ev=>{ev.preventDefault();const x=pruef();if(!x||busy)return;const kn=$('sp');kn.disabled=true;kn.textContent='Speichert …';
   const r=await api('speichern',Object.assign({tage:ziel.filter(d=>d>=YM+'-01'&&d<=LETZTER),b2:'',e2:''},x));if(r===true){view.tage=[];return go('monat')}
